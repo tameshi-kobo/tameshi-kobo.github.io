@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>レジ屋さん</title>
-<meta name="claude:search" content="商品の値札を見て、値段を電卓でどんどん足して会計する30秒の早打ちゲーム。打ち終わるとすぐ次の品が出る。水彩の昭和の商店が舞台で、レジごっこや電卓ゲームの仲間。">
+<meta name="claude:search" content="商品の値札を見て、値段を電卓でどんどん足して会計する60秒の早打ちゲーム。打ち終わるとすぐ次の品が出る。水彩の昭和の商店が舞台で、レジごっこや電卓ゲームの仲間。">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#241912;color:#3a2a1c;font-family:"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -71,6 +71,11 @@ button{font-family:inherit}
 #cover button{border:0;border-radius:26px;padding:14px 44px;font-size:19px;font-weight:bold;background:linear-gradient(#f08a72,#b93a2c);color:#fff;box-shadow:0 4px 0 #6e1f17}
 #cover button:disabled{opacity:.3}
 #count{font-size:110px;font-weight:bold}
+#cover #logo{width:min(340px,86vw);height:auto;display:block;filter:drop-shadow(0 6px 8px #0008);animation:in .4s cubic-bezier(.3,1.6,.5,1)}
+#price.long{font-size:34px;line-height:1.7}
+#card{width:200px!important;margin-left:-100px!important}
+.grand{position:absolute;z-index:4;left:50%;top:40%;transform:translateX(-50%);white-space:nowrap;padding:8px 20px;border-radius:30px;background:linear-gradient(#ffe58a,#e8a21f);color:#7a1d12;font-size:24px;font-weight:bold;box-shadow:0 0 24px #ffd76a,0 4px 10px #0007;pointer-events:none;animation:grand 1.3s ease-out forwards}
+@keyframes grand{0%{scale:.4;opacity:0}20%{scale:1.1;opacity:1}80%{scale:1;opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 </style>
 </head>
@@ -84,11 +89,12 @@ button{font-family:inherit}
   <div id="next"></div><div id="basket"></div>
  </div>
  <div id="pad"><div id="lcd">0</div><div id="keys"></div></div>
- <div id="cover"><h1>レジ屋さん</h1><img src="haru_h.webp" alt="はるさん"><p>値段を打って <b>＋</b> で足して、<br>最後は <b>＝</b> でチン！<br>60秒で何品打てるかな？</p><button id="go">はじめる</button></div>
+ <div id="cover"><h1><img id="logo" src="logo.webp" alt="レジ屋さん"></h1><img src="haru_h.webp" alt="はるさん"><p>値段を打って <b>＋</b> で足して、<br>最後は <b>＝</b> でチン！<br>60秒で何品打てるかな？</p><button id="go">はじめる</button></div>
 </div>
 <script>
 const $=id=>document.getElementById(id);
-const ITEMS=['tofu','negi','ramune','tamago','soba','mikan','jaga','ninjin','tamanegi','niku','curry','shirataki','hakusai','cabbage','daikon','shiitake','gobou','sausage','mochi','kamaboko','men','sauce','milk','apple'];
+const ITEMS=['tofu','negi','ramune','tamago','soba','mikan','jaga','ninjin','tamanegi','niku','curry','shirataki','hakusai','cabbage','daikon','shiitake','gobou','sausage','mochi','kamaboko','men','sauce','milk','apple',
+ 'tv','fridge','washer','cooker','range','cleaner','rice','pan','futon','kotatsu','bike','camera','sashimi','osechi','crab','wagyu','tuna','cake','goldcat','furisode','watch','ring','piano','kadomatsu'];
 const DISH={ // 料理ごとの材料。素材が増えたらここに足す
  '年越しそば':['soba','negi','tamago'],
  'カレー':['jaga','ninjin','tamanegi','niku','curry'],
@@ -104,7 +110,16 @@ const DISH={ // 料理ごとの材料。素材が増えたらここに足す
  'クリームシチュー':['milk','jaga','ninjin','tamanegi','niku'],
  '湯豆腐':['tofu','negi','shiitake','hakusai'],
  'おやつ':['milk','kamaboko']};
-const PRICE={tofu:60,shirataki:70,ramune:70,negi:80,soba:90,ninjin:90,mikan:100,tamanegi:100,gobou:110,jaga:120,daikon:130,tamago:150,cabbage:150,shiitake:160,hakusai:180,curry:200,sausage:220,niku:250,mochi:200,kamaboko:150,men:60,sauce:180,milk:80,apple:100};
+const PRICE={tofu:68,shirataki:78,ramune:73,negi:83,soba:96,ninjin:87,mikan:108,tamanegi:98,gobou:113,jaga:124,daikon:137,tamago:158,cabbage:146,shiitake:163,hakusai:187,curry:198,sausage:218,niku:248,mochi:196,kamaboko:153,men:58,sauce:176,milk:84,apple:107,
+ rice:3987,pan:2468,cake:4386,sashimi:8765,crab:12847,futon:15873,wagyu:16293,range:18396,kadomatsu:23571,cleaner:24618,kotatsu:27649,osechi:29638,cooker:32785,bike:39528,goldcat:77777,tv:89762,camera:98214,washer:128479,fridge:164832,watch:187946,furisode:248391,tuna:298657,ring:356812,piano:785463};
+// 大口のお客さん。何人かに1人だけ来て、高い品を2〜3点買う(合計は100万円未満)
+const BIG={
+ madam:{img:'c_madam.webp',h:1.04,goods:['ring','furisode','watch','camera','cake','wagyu'],hi:'よろしくて？<b>ご褒美</b>のお買い物よ',bye:'ごきげんよう'},
+ shacho:{img:'c_shacho.webp',h:1.07,goods:['tv','tuna','watch','goldcat','kadomatsu','piano'],hi:'<b>どーんと</b>頼むよ！',bye:'はっはっは、いい腕だ！'},
+ okami:{img:'c_okami.webp',h:1.04,goods:['futon','kotatsu','pan','rice','osechi','kadomatsu','crab'],hi:'旅館の<b>お正月支度</b>です',bye:'ぜひ泊まりにいらしてね'},
+ taisho:{img:'c_taisho.webp',h:1.04,goods:['tuna','crab','sashimi','rice','pan','wagyu'],hi:'<b>仕入れ</b>だ！威勢よく頼むぜ',bye:'へい、まいど！'},
+ shinkon:{img:'c_shinkon.webp',h:1.02,goods:['fridge','washer','range','cooker','cleaner','futon','bike','tv'],hi:'<b>新生活</b>の準備なんです',bye:'ふたりで大事に使います！'}};
+let bigBag=[];
 let bag=[],dish='',served=[],cust,since=0;
 const CUST={ // お客さんごとの買い方。hi=来店、bye=会計後の {d} は献立名
  haru:{img:'c_haru.webp',h:.95,dishes:Object.keys(DISH).filter(d=>d!=='おやつ'),hi:'今日は{d}にするの',bye:'ありがとう。楽しみだねえ'},
@@ -117,16 +132,22 @@ const CUST={ // お客さんごとの買い方。hi=来店、bye=会計後の {d
  onee:{img:'c_onee.webp',h:1.02,dishes:['クリームシチュー','ポトフ','寄せ鍋'],hi:'{d}であったまろうかな',bye:'おつかれさまでした',more:['apple']},
  obo:{img:'c_obo.webp',h:1.05,dishes:['湯豆腐','お雑煮'],hi:'{d}をいただけますかな',bye:'よい年をお迎えください'},
  neko:{img:'c_neko.webp',h:.72,dishes:['おやつ'],hi:'にゃ〜ん（{d}…）',bye:'ごろごろ…',lucky:true}};
-Object.values(CUST).forEach(c=>new Image().src=c.img);
+Object.values({...CUST,...BIG}).forEach(c=>new Image().src=c.img);
 ITEMS.forEach(n=>new Image().src='g_'+n+'.webp');
 let playing=false,typed='',list=[],at=0,total=0,n=0,items=0,busy=false,sales=0,combo=0,maxCombo=0,miss=0,end=0,ac,best=0,raf,muted=false;
-try{best=+localStorage.getItem('haya-best4')||0}catch(e){}
+try{best=+localStorage.getItem('haya-best5')||0}catch(e){}
 function beep(f,d=.06,t=0,type='triangle',v=.12){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
 function ching(){ // レジの「チン！」
  [[2093,.2,1.3],[4186,.07,.7],[5650,.04,.4]].forEach(([f,v,d])=>beep(f,d,.09,'sine',v));
  beep(160,.09,0,'square',.12);beep(110,.1,.04,'square',.1);
  const t=document.createElement('div');t.className='chin';t.textContent='チン！';$('stage').appendChild(t);setTimeout(()=>t.remove(),700)}
-function make(){ // 最初は はるさん。あとは全員が順ぐりに来る。値段は品物ごとに固定
+function make(){ // 最初は はるさん。あとは順ぐりに来る。3人目と以後4人ごとに大口客
+ if(n%4===2){
+  if(!bigBag.length)bigBag=Object.keys(BIG).sort(()=>Math.random()-.5);
+  cust=BIG[bigBag.pop()];
+  const want=2+(Math.random()*2|0),ids=[];let sum=0;
+  for(const x of cust.goods.slice().sort(()=>Math.random()-.5)){if(ids.length<want&&sum+PRICE[x]<1000000){ids.push(x);sum+=PRICE[x]}}
+  return ids.map(x=>({img:'g_'+x+'.webp',p:String(PRICE[x])}))}
  let id;if(n===0){id='haru';dish='年越しそば';bag=Object.keys(CUST).filter(x=>x!=='haru').sort(()=>Math.random()-.5)}
  else{if(!bag.length)bag=Object.keys(CUST).sort(()=>Math.random()-.5);id=bag.pop()}
  cust=CUST[id];
@@ -140,14 +161,18 @@ function enter(){const w=$('who');w.hidden=false;w.src=cust.img;w.style.height='
 function lcd(v){$('lcd').innerHTML=(total?'<small>合計 '+total.toLocaleString()+'</small>':'')+v}
 function paint(){
  const q=list[at];
- if(q){const s=q.p;let h=0;while(h<typed.length&&typed[h]===s[h])h++;$('price').innerHTML='<em>'+s.slice(0,h)+'</em>'+s.slice(h)+'<small>円</small>'}
- lcd(typed||total||'0');
+ if(q){const s=q.p;let h=0;while(h<typed.length&&typed[h]===s[h])h++;const f=(+s).toLocaleString('ja-JP');let c=0,d=0;while(c<f.length&&d<h){if(f[c]!==',')d++;c++}
+  $('price').className=s.length>4?'long':'';$('price').innerHTML='<em>'+f.slice(0,c)+'</em>'+f.slice(c)+'<small>円</small>'}
+ lcd((+(typed||total||0)).toLocaleString('ja-JP'));
  $('basket').innerHTML=list.map((_,i)=>'<i class="'+(i<at?'on':'')+'"></i>').join('')}
 function show(){
  typed='';const q=list[at];
  $('card').innerHTML=q?'<div class="in"><img id="pic" alt="" src="'+q.img+'"><div id="price"></div></div>':'<div class="in"><div id="price" style="font-size:22px;line-height:2.6">＝ を押してね</div></div>';
  $('next').innerHTML=list.slice(at+1,at+3).map(x=>'<img alt="" src="'+x.img+'">').join('');paint()}
-function customer(){list=make();at=0;total=0;busy=false;since=performance.now();enter();say(cust.hi.replace('{d}','<b>'+dish+'</b>'));show()}
+function customer(){list=make();at=0;total=0;busy=false;since=performance.now();enter();say(cust.hi.replace('{d}','<b>'+dish+'</b>'));show();if(cust.goods)grand()}
+function grand(){ // 大口客の登場演出
+ [523,659,784,1047].forEach((f,i)=>beep(f,.25,i*.09,'triangle',.14));
+ const t=document.createElement('div');t.className='grand';t.textContent='大口のお客さん！';$('stage').appendChild(t);setTimeout(()=>t.remove(),1300)}
 function shake(msg){
  miss++;combo=0;$('combo').textContent=msg;typed='';paint();beep(170,.18,0,'square',.08);
  $('card').animate([{transform:'translateX(-9px)'},{transform:'translateX(9px)'},{transform:'none'}],160)}
@@ -163,6 +188,7 @@ function pay(){ // ＝で合計
  $('card').innerHTML='<div class="in"><div id="price">'+sum.toLocaleString()+'<small>円</small></div></div>';$('next').innerHTML='';$('basket').innerHTML='';$('combo').textContent='まいどあり！';served.push(cust.img);say(cust.bye);
  if(cust.lucky){end+=3000;$('combo').textContent='招き猫！ ＋3秒';beep(2637,.3,.2,'sine',.14)}
  if(cust.rush&&performance.now()-since<7000){end+=3000;$('combo').textContent='はやい！ ＋3秒';beep(2637,.3,.2,'sine',.14)}
+ if(cust.goods){const b=sum>=200000?10:sum>=50000?7:5;end+=b*1000;$('combo').textContent='大口ボーナス！ ＋'+b+'秒';beep(2637,.3,.2,'sine',.14)}
  ching();
  const st=$('stage').getBoundingClientRect(),r=$('price').getBoundingClientRect();
  for(let i=0;i<14;i++){const d=document.createElement('i');d.className='pt';d.style.cssText=`left:${r.left-st.left+r.width/2}px;top:${r.top-st.top+r.height/2}px;--x:${Math.cos(i*.45)*150}px;--y:${Math.sin(i*.45)*90}px`;$('stage').appendChild(d);setTimeout(()=>d.remove(),520)}
@@ -185,11 +211,11 @@ function tick(){
  if(left>0)raf=requestAnimationFrame(tick);else finish()}
 function start(){
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
- n=items=sales=combo=maxCombo=miss=total=0;bag=[];served=[];$('say').innerHTML='';$('who').hidden=true;busy=false;typed='';$('n').textContent=0;$('sec').textContent=60;$('fill').style.transform='';$('combo').textContent='';$('card').innerHTML='';$('next').innerHTML='';$('lcd').textContent='0';$('basket').innerHTML='';
+ n=items=sales=combo=maxCombo=miss=total=0;bag=[];bigBag=[];served=[];$('say').innerHTML='';$('who').hidden=true;busy=false;typed='';$('n').textContent=0;$('sec').textContent=60;$('fill').style.transform='';$('combo').textContent='';$('card').innerHTML='';$('next').innerHTML='';$('lcd').textContent='0';$('basket').innerHTML='';
  document.activeElement?.blur();
  let c=3;const step=()=>{if(c){$('cover').innerHTML='<div id="count">'+c+'</div>';beep(660,.12);c--;setTimeout(step,600)}else{$('cover').hidden=true;playing=true;beep(1320,.3);customer();end=performance.now()+60000;tick();if(document.hidden)pause()}};step()}
 function finish(){
- playing=false;const rec=items>best;if(rec){best=items;try{localStorage.setItem('haya-best4',items)}catch(e){}}
+ playing=false;const rec=items>best;if(rec){best=items;try{localStorage.setItem('haya-best5',items)}catch(e){}}
  [1047,1319,1568].forEach((f,i)=>beep(f,.6,i*.12,'sine',.15));
  const word=items>=48?'手が見えないよ！':items>=34?'すごいねえ、名人だよ。':items>=20?'いい手つきだねえ。':'ゆっくりでいいんだよ。';
  $('cover').innerHTML=`<img src="haru_${items>=20?'h':'n'}.webp" alt="はるさん"><p>「${word}」</p><div class="big">${items}品</div><p>お客さん ${n}人</p><div id="faces">${[...new Set(served)].map(x=>'<img alt="" src="'+x+'">').join('')}</div><p>売上 ${sales.toLocaleString()}円　最高 ${maxCombo}れんぞく<br>打ち間違い ${miss}回<br>${rec?'🎉 新記録！':'これまでの記録 '+best+'品'}</p><button id="go" disabled>もう一回</button>`;
