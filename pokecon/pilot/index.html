@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>ポケット・パイロット｜PC-7</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+html,body{height:100%;overflow:hidden;background:radial-gradient(ellipse at 30% 0,#6b5a48,#2a211b 70%,#15100c);font-family:system-ui,sans-serif}
+body{display:flex;align-items:center;justify-content:center;padding:8px}
+#body{width:100%;max-width:500px;max-height:100%;border-radius:22px;padding:12px;background:linear-gradient(160deg,#5b5f66,#34373d 40%,#2b2e33);box-shadow:0 16px 36px #000a,inset 0 2px 1px #fff4,inset 0 -3px 4px #0008;display:grid;gap:10px;grid-template-areas:"head" "lcd" "help" "pad";grid-template-columns:minmax(0,1fr)}
+#head{grid-area:head;display:flex;justify-content:space-between;align-items:center;color:#e8ebee;font-weight:800}
+#head small{display:block;color:#f0a94c;font:700 10px ui-monospace,monospace;letter-spacing:.2em}
+#mute{border:0;border-radius:8px;padding:8px 12px;font-weight:700;color:#eee;background:linear-gradient(#5a5f67,#34373d);box-shadow:0 3px 0 #111}
+#lcdbox{grid-area:lcd;background:#17181b;border-radius:12px;padding:10px;box-shadow:inset 0 3px 8px #000;display:flex;justify-content:center}
+#glass{position:relative;border-radius:5px;overflow:hidden}
+canvas{display:block}#cine{position:absolute;inset:0;width:100%;height:100%;display:none}
+#glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,#fff0 30%,#fff2 42%,#fff0 55%);box-shadow:inset 0 3px 9px #0007}
+#help{grid-area:help;color:#cfd3d8;font-size:12px;text-align:center;line-height:1.5;min-height:36px}#help b{color:#f0b867}
+#pad{grid-area:pad;display:grid;grid-template-columns:repeat(8,1fr);gap:8px 5px;border-radius:10px;padding:10px 7px 12px;background:linear-gradient(#b9bdc1,#8f949a);box-shadow:inset 0 1px 2px #fff8,inset 0 -2px 4px #0005}
+#pad span,.key{display:flex;flex-direction:column;align-items:center;justify-content:center;border:0;border-radius:7px;color:#eee;background:linear-gradient(#4a4e54,#26282c);box-shadow:0 3px 0 #111,inset 0 1px #fff3;line-height:1.1}
+#pad span{height:clamp(22px,3.8vh,34px);font:700 12px ui-monospace,monospace;color:#aeb3b9;pointer-events:none}
+#pad span.fn{height:18px;font-size:8px}#pad span.o{background:linear-gradient(#f2a33c,#c8741a);color:#222}
+.key{position:relative;grid-column:span 2;height:clamp(50px,8.4vh,70px);font:800 14px system-ui,sans-serif}
+.key small{font:700 9px ui-monospace,monospace;color:#f0b867;margin-top:2px}
+.key.mv{font-size:22px}.key.sk{background:linear-gradient(#5d7a8c,#2f4350)}
+.key.down{transform:translateY(3px);box-shadow:0 0 0 #111,inset 0 2px 6px #000a;filter:brightness(.75)}
+.key.cool{filter:brightness(.55)}
+.key[data-k=sp]{color:#777}.key[data-k=sp].ready{background:linear-gradient(#ffd27a,#d17f17);color:#2a1a00;animation:glow .5s infinite alternate}.key[data-k=sp].ready small{color:#2a1a00}
+@keyframes glow{to{box-shadow:0 3px 0 #111,0 0 16px #ffc24d}}
+#glass.shake{animation:sh .25s}@keyframes sh{25%{transform:translate(-4px,2px)}50%{transform:translate(4px,-2px)}75%{transform:translate(-2px,0)}}
+.side{display:none}
+@media (orientation:landscape) and (max-height:560px){#body{max-width:100%;grid-template-columns:170px 1fr 170px;grid-template-areas:"lp head rp" "lp lcd rp" "lp help rp"}#pad{display:none}.side{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-self:center}.side .key{grid-column:auto;height:clamp(60px,21vh,90px)}#lp{grid-area:lp}#rp{grid-area:rp}}
+#pad .w4,.key.w4{grid-column:span 4}
+.side .key:nth-child(3){grid-column:1/-1}
+#help{font-size:17px;font-weight:700;min-height:48px;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+#pad span.w4{grid-column:span 4}
+@media (orientation:landscape) and (max-height:560px){.side .key.w4{grid-column:span 2}}
+#head{gap:8px}#head>div{min-width:0}
+#btns{display:flex;gap:8px;flex:none}
+#back,#mute{white-space:nowrap;font:700 13px system-ui,sans-serif}
+#back{display:flex;align-items:center;border-radius:8px;padding:8px 12px;color:#eee;text-decoration:none;background:linear-gradient(#666b73,#3a3e45);box-shadow:0 3px 0 #111}
+.key{white-space:nowrap}
+@media (max-width:360px){.key{font-size:12px}.key.mv{font-size:17px}#head{font-size:14px}#head small{letter-spacing:.05em;font-size:9px}}
+</style></head><body>
+<div id="body">
+ <div id="head"><div>ポケット・パイロット<small>POCKET PC-7 SOFT No.2</small></div><span id="btns"><a id="back" href="../index.html">一覧</a><button id="mute">♪ ON</button></span></div>
+ <div id="lcdbox"><div id="glass"><canvas id="lcd"></canvas></div></div>
+ <div id="help"></div>
+ <div id="pad"><span class="fn o">SHIFT</span><span class="fn">DEF</span><span class="fn">SML</span><span class="fn">RSV</span><span class="fn">MODE</span><span class="fn">CA</span><span class="fn">CL</span><span class="fn">ON</span><span class="">Q</span><span class="">W</span><span class="">E</span><span class="">R</span><span class="">T</span><span class="">Y</span><span class="">U</span><span class="">I</span><button class="key mv" data-k="tm">出力−<small>Z</small></button><button class="key w4 mv" data-k="up">▲ 上げる<small>↑</small></button><button class="key mv" data-k="tp">出力＋<small>X</small></button><button class="key mv" data-k="L">◀ 左<small>←</small></button><button class="key w4 mv" data-k="dn">▼ 下げる<small>↓</small></button><button class="key mv" data-k="R">右 ▶<small>→</small></button></div>
+ <div class="side" id="lp"><button class="key w4 mv" data-k="up">▲ 上げる<small>↑</small></button><button class="key w4 mv" data-k="dn">▼ 下げる<small>↓</small></button><button class="key mv" data-k="tm">出力−<small>Z</small></button></div>
+ <div class="side" id="rp"><button class="key mv" data-k="L">◀ 左<small>←</small></button><button class="key mv" data-k="R">右 ▶<small>→</small></button><button class="key mv" data-k="tp">出力＋<small>X</small></button></div>
+</div>
+<script>
+/* ===== 3×5 ドットフォント ===== */
+const F={A:"010101111101101",B:"110101110101110",C:"011100100100011",D:"110101101101110",E:"111100110100111",F:"111100110100100",G:"011100101101011",H:"101101111101101",I:"111010010010111",J:"001001001101010",K:"101101110101101",L:"100100100100111",M:"101111111101101",N:"110101101101101",O:"010101101101010",P:"110101110100100",Q:"010101101111011",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111",V:"101101101101010",W:"101101111111101",X:"101101010101101",Y:"101101010010010",Z:"111001010100111",
+"0":"111101101101111","1":"010110010010111","2":"110001010100111","3":"110001010001110","4":"101101111001001","5":"111100110001110","6":"011100110101010","7":"111001010010010","8":"010101010101010","9":"010101011001110",
+"-":"000000111000000","+":"000010111010000","*":"000101010101000",">":"100010001010100","<":"001010100010001","!":"010010010000010","?":"110001010000010",".":"000000000000010",":":"000010000010000","=":"000111000111000","_":"000000000000111","/":"001001010100100"," ":"000000000000000"};
+
+const W=256,H=96,SH=80; // SH: 景色の高さ。下は計器
+const cv=document.getElementById('lcd'),cx=cv.getContext('2d'),glass=document.getElementById('glass'),help=document.getElementById('help');
+let DOT=2,bgc=null;const buf=new Uint8Array(W*H),lv=new Float32Array(W*H);
+function px(x,y,v=1){x=Math.round(x);y=Math.round(y);if(x>=0&&x<W&&y>=0&&y<H)buf[y*W+x]=v}
+function rect(x,y,w,h,v=1){for(let j=0;j<h;j++)for(let i=0;i<w;i++)px(x+i,y+j,v)}
+function text(s,x,y,z=1){for(const ch of s){const b=F[ch]||F['?'];for(let i=0;i<15;i++)if(b[i]==='1')rect(x+(i%3)*z,y+(i/3|0)*z,z,z);x+=4*z}}
+const center=(s,y,z=2)=>text(s,Math.round((W-(s.length*4-1)*z)/2),y,z);
+function flush(inv){
+  if(inv){cx.fillStyle='#2c3524';cx.fillRect(0,0,cv.width,cv.height)}else cx.drawImage(bgc,0,0);
+  const s=DOT;
+  for(let i=0;i<W*H;i++){lv[i]=buf[i]?1:(lv[i]>.5?lv[i]*.12:0);const a=lv[i];if(!a)continue;
+    cx.fillStyle=inv?`rgba(196,208,166,${a})`:`rgba(8,14,4,${a})`;cx.fillRect((i%W)*DOT,(i/W|0)*DOT,s,s)}
+}
+function resize(){
+  const bx=document.getElementById('lcdbox'),land=innerWidth>innerHeight&&innerHeight<=560,dpr=Math.min(devicePixelRatio||1,3);
+  const maxW=bx.clientWidth-20,maxH=land?innerHeight-140:innerHeight*.34;
+  const cell=Math.max(1,Math.min(maxW*dpr/W,maxH*dpr/H));DOT=Math.max(1,Math.floor(cell));
+  cv.width=W*DOT;cv.height=H*DOT;cv.style.width=W*cell/dpr+'px';cv.style.height=H*cell/dpr+'px';
+  bgc=document.createElement('canvas');bgc.width=cv.width;bgc.height=cv.height;const c=bgc.getContext('2d');
+  c.fillStyle='#c4d1a8';c.fillRect(0,0,cv.width,cv.height);c.fillStyle='rgba(28,36,20,.04)';const s=DOT>=3?DOT-1:DOT;
+  if(DOT>=2)for(let y=0;y<H;y++)for(let x=0;x<W;x++)c.fillRect(x*DOT,y*DOT,DOT>=3?s:1,DOT>=3?s:1);
+}
+addEventListener('resize',resize);
+/* ===== 音 ===== */
+let AC=null,muted=false;
+function audio(){try{if(!AC||AC.state==='closed')AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}}
+function tone(f,d,t=0,type='square',g=.06,f2){if(muted||!AC)return;const s=AC.currentTime+t,o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);v.gain.setValueAtTime(g,s);v.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(v);v.connect(AC.destination);o.onended=()=>{o.disconnect();v.disconnect()};o.start(s);o.stop(s+d+.02)}
+
+
+let lastHelp='';const say=s=>{if(s!==lastHelp){lastHelp=s;help.innerHTML='<span>'+s+'</span>'}};
+function shake(){glass.classList.remove('shake');void glass.offsetWidth;glass.classList.add('shake')}
+
+/* ===== 飛行 =====  z: 滑走路の手前端までの距離 / x: 中心線からの横ずれ / h: 高さ */
+const FPS=20,DT=1/FPS,HW=22,LEN=700,HOR=14,FOC=260,TALL=1.65,START=1900,SPEED=42,SLOPE=150/(START+150);
+const STAGES=[
+ {x:46,h:150,th:3,wind:0,gust:0,name:'QUIET NIGHT',tip:'滑走路を<b>飛行機の先</b>に、降下計の<b>●</b>は真ん中に'},
+ {x:-52,h:205,th:4,wind:0,gust:0,name:'HIGH APPROACH',tip:'高くて速い進入。<b>出力−</b>と<b>▼</b>で下げよう'},
+ {x:40,h:95,th:3,wind:-4,gust:1.5,name:'CROSS WIND',tip:'横風。流されたら早めに<b>◀▶</b>で戻そう'},
+ {x:-44,h:160,th:3,wind:3,gust:2,name:'RAIN',vis:900,tip:'雨で滑走路が見えにくい。<b>降下計</b>を頼りに'},
+ {x:50,h:185,th:4,wind:-6,gust:3.5,name:'LAST TYPHOON',vis:700,tip:'最後は台風。<b>出力を3以下</b>にして降りよう'}];
+const LAST=STAGES.length-1, spd=()=>24+S.th*6;
+let mode='title',stage=0,score=0,best=0,S,t=0,frame=0,result=null,call='',callT=0,roll=0,drag=null;
+try{best=+localStorage.getItem('pc7n-best')||0}catch(e){}
+const held={};
+const ideal=z=>Math.max(0,SLOPE*(z+150));
+function start(){
+  const d=STAGES[stage];
+  S={z:START,x:d.x,vx:0,h:d.h,vy:-3,th:d.th,wind:d.wind,gust:d.gust,g:0,vis:d.vis||1e9};
+  mode='ready';t=0;result=null;call='';callT=0;say(d.tip);[880,1175].forEach((f,i)=>tone(f,.1,i*.12,'square',.05));
+}
+function inputX(){return drag&&Math.abs(drag.x)>.15?drag.x:(held.R?1:0)-(held.L?1:0)}
+function inputY(){return drag&&Math.abs(drag.y)>.25?drag.y:(held.up?1:0)-(held.dn?1:0)} // +1 が上げる
+// 適正な降下コースと滑走路の中心からのずれを言葉にする
+function advice(){
+  const e=S.h-ideal(S.z),ex=S.x;
+  if(S.z<80&&Math.abs(ex)<HW*.7)return'いいぞ、そのまま<b>着地</b>！';
+  if(S.th>3&&S.z<900)return'速い！ <b>出力−</b>';
+  if(ex>9)return'<b>◀ 左へ</b>';if(ex<-9)return'<b>右へ ▶</b>';
+  if(e>10)return'高い！ <b>▼ 下げる</b>';if(e<-10)return'低い！ <b>▲ 上げる</b>';
+  return'いい調子。<b>そのまま</b>';
+}
+function step(){
+  t++;frame++;
+  if(mode==='ready'){if(t>36){mode='fly';t=0}return}
+  if(mode==='fly'){
+    if(S.gust&&t%40===0)S.g=(Math.random()-.5)*2*S.gust;
+    S.vx+=((inputX()*17+S.wind+S.g)-S.vx)*Math.min(1,DT*4);S.x+=S.vx*DT;S.x=Math.max(-110,Math.min(110,S.x));
+    const iy=inputY();let target=-SLOPE*spd()+(S.th-3)*1.2+(iy>0?iy*2.6:iy*5); // 出力が強いと浮き、弱いと沈む
+    if(S.h<12&&iy>=0)target=Math.max(target,-3); // 接地前はふんわり
+    S.vy+=(target-S.vy)*Math.min(1,DT*3);
+    const before=S.h;S.h=Math.min(230,S.h+S.vy*DT);S.z-=spd()*DT;
+    for(const c of[30,10])if(before>c&&S.h<=c){call=String(c*10);callT=12;tone(c===10?1319:988,.1,0,'square',.07)}
+    if(t%10===0)tone(58+S.th*10,.14,0,'sawtooth',.02);
+    if(t%5===0)say(advice());
+    if(S.h<=0){S.h=0;touch()}else if(S.z<-LEN)end('CRASH','OVERRUN');
+  }else if(mode==='roll'){roll*=.965;S.z-=roll*DT;S.x+=(0-S.x)*.04;if(roll<12){mode='end';t=0;show()}}
+  if(callT>0)callT--;
+}
+function touch(){
+  const sink=-S.vy,off=Math.abs(S.x);
+  if(S.z>30)return end('CRASH','SHORT OF RUNWAY');
+  if(S.z<-LEN)return end('CRASH','OVERRUN');
+  if(off>HW)return end('CRASH','OFF RUNWAY');
+  if(sink>7.5)return end('CRASH','TOO STEEP');
+  const why=sink>4.8?'BUMPY':S.th>3?'TOO FAST':off>HW*.65?'NEAR EDGE':'';
+  const pts=(why?200:500+Math.round((1-off/HW)*300));
+  result={grade:why?'HARD':'GOOD',why,pts};score+=pts;
+  if(score>best){best=score;try{localStorage.setItem('pc7n-best',best)}catch(e){}}
+  mode='roll';roll=spd();S.vy=0;shake();tone(70,.3,0,'sawtooth',.14,40);tone(1800,.18,0,'sawtooth',.05,300);
+  if(!why)[784,988,1175,1568].forEach((f,i)=>tone(f,.13,.5+i*.12,'square',.06));
+  say('着地！');
+}
+function end(grade,why){result={grade,why,pts:0};mode='end';t=0;shake();tone(900,.8,0,'square',.08,60);tone(70,.5,.7,'sawtooth',.13);show()}
+function show(){say(result.grade==='CRASH'?'<b>どれかのキー</b>でもう一度':stage<LAST?'<b>どれかのキー</b>で次の面へ':'<b>どれかのキー</b>でクリア画面へ')}
+
+/* ===== 疑似3D ===== */
+const sx=(wx,d)=>128+(wx-S.x)*FOC/d, sy=(wh,d)=>HOR+(S.h+3-wh)*FOC*TALL/d;
+function seg(x0,y0,x1,y1,every=1,th=1){const n=Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0)))||1;if(n>900)return;for(let i=0;i<=n;i+=every){const x=x0+(x1-x0)*i/n,y=y0+(y1-y0)*i/n;if(y>=0&&y<SH)rect(Math.round(x),Math.round(y),th,th)}}
+function ground(x0,d0,x1,d1,every,th){d0=Math.max(12,d0);d1=Math.min(d1,S.vis||1e9);if(d1<=d0)return;seg(sx(x0,d0),sy(0,d0),sx(x1,d1),sy(0,d1),every,th)}
+function light(wx,d,size){if(d<12||d>(S.vis||1e9))return;const x=sx(wx,d),y=sy(0,d);if(y<=HOR||y>SH-2)return;const s=size||(d<120?4:d<350?3:d<900?2:1);rect(Math.round(x-s/2),Math.round(y-s/2),s,s)}
+const STARS=[[14,8],[40,3],[77,12],[109,6],[150,15],[188,4],[214,13],[240,7],[8,17],[130,2],[62,16],[170,9]];
+function weather(){
+  if(!(S.vis<1e9))return;
+  const slant=S.wind<0?-1:1;
+  for(let i=0;i<34;i++){const y=(i*29+frame*9)%(SH+8)-8,x=((i*61+frame*slant*3)%W+W)%W;for(let k=0;k<4;k++)if(y+k<SH)px(x+k*slant*.5,y+k)}
+  if(stage===LAST&&frame%110<3){let x=40+(frame/110|0)*67%180;for(let y=0;y<HOR+6;y++){if(y%4===0)x+=(y%8?5:-4);rect(x,y,2,1)}if(frame%110===0)tone(55,.9,.15,'sawtooth',.1,30)}
+}
+function gauge(){ // 出力の目盛り（左下）
+  text('THR',4,73,1);for(let i=0;i<5;i++){const x=19+i*7;rect(x-1,71,7,9,0);if(i<S.th)rect(x,72,5,7);else{rect(x,72,5,1);rect(x,78,5,1);rect(x,72,1,7);rect(x+4,72,1,7)}}
+}
+function scene(){
+  const z=S.z;
+  for(let x=0;x<W;x+=3)px(x,HOR);
+  for(const[a,b]of STARS)if(b<HOR-1&&(frame+a*7)%60>3)px((a-S.x*.5+512)%256,b);
+  for(let i=0;i<28;i++){const x=((i*37)%280-S.x*.9+560)%280-12;rect(Math.round(x),HOR-2,1,1);if(i%3===0)rect(Math.round(x),HOR-4,2,2)}
+  // 地面の横線（高さと速さが分かる）
+  for(let k=0;k<6;k++){const d=((k*320-(START-z))%1920+1920)%1920+40,y=sy(0,d);if(y>HOR+2&&y<SH)for(let x=(k*5)%14;x<W;x+=28)px(x,y)}
+  const th=z<450?2:1;ground(-HW,z,-HW,z+LEN,1,th);ground(HW,z,HW,z+LEN,1,th);ground(-HW,z+LEN,HW,z+LEN,1,th);ground(-HW,z,HW,z,1,th+1);
+  for(let k=0;k<=LEN;k+=50){light(-HW,z+k);light(HW,z+k)}
+  for(let k=30;k<LEN;k+=80)ground(0,z+k,0,z+k+40,1,th);
+  for(let w=-HW;w<=HW;w+=5.5)light(w,z);
+  for(let k=50;k<=500;k+=50){const flash=(Math.floor(frame/2)%12)===10-k/50;light(0,z-k,flash?4:0);if(k===150||k===300)for(const w of[-14,-7,7,14])light(w,z-k)}
+}
+const AIM=HOR+Math.round(SLOPE*FOC*TALL);
+// 後ろから見た旅客機。(u,v) は機体の中心からの位置、ang は傾き
+function plane(){
+  const cy=Math.round(64-S.vy*.4),ang=mode==='fly'?Math.max(-.22,Math.min(.22,(S.vx-S.wind-S.g)*.013)):0;
+  const c=Math.cos(ang),sn=Math.sin(ang),gear=S.h<60||mode==='roll',on=[];
+  const hit=(u,v)=>{
+    const a=Math.abs(u),r=Math.hypot(u,v);
+    if(r<=5)return !(v<-1.5&&v>-3.5&&a<2.6);                       // 胴体（窓を白く抜く）
+    if(a>=4&&a<=28&&Math.abs(v-(1.6-(a-4)*.13))<=1.7-(a-4)*.04)return true; // 主翼
+    if(a>=26&&a<=28.5&&v>=-6&&v<=-1)return true;                    // 翼端板
+    const e=Math.hypot(a-13,v-4.5);if(e<=3.2)return e>1.4;          // エンジン
+    if(v>=-15&&v<=-4&&a<=.8+(v+15)*.13)return true;                 // 垂直尾翼
+    if(a<=12&&Math.abs(v+3.5+a*.08)<=.7)return true;                // 水平尾翼
+    if(gear){if((Math.abs(a-7)<=.7||a<=.7)&&v>3&&v<=9)return true;if((Math.abs(a-7)<=2||a<=1.6)&&v>8&&v<=11)return true}
+    return false};
+  for(let y=-20;y<=16;y++)for(let x=-31;x<=31;x++)if(hit(x*c+y*sn,-x*sn+y*c))on.push([128+x,cy+y]);
+  for(const[x,y]of on)for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(y+j<SH)px(x+i,y+j,0);
+  for(const[x,y]of on)if(y<SH)px(x,y);
+  if((frame>>3)%3===0)for(const d of[-1,1])rect(Math.round(128+d*28*c)-1,Math.round(cy+d*28*sn-9),2,2); // 翼端灯
+}
+function hud(){
+  if(mode!=='end')plane(); // 着地して滑走している間も見せる
+  if(mode!=='fly'&&mode!=='ready')return;
+  const e=S.h-ideal(S.z);
+  if((frame>>3)%2===0){ // 大きな矢印
+    const tri=(x,y,dx,dy)=>{for(let i=0;i<8;i++)for(let j=-i;j<=i;j++)px(x-dx*i+(dy?j:0),y-dy*i+(dx?j:0))};
+    if(S.x>9)tri(6,44,-1,0);if(S.x<-9)tri(249,44,1,0);
+    if(S.z>80){if(e>10)tri(230,58,0,1);if(e<-10)tri(230,12,0,-1)}}
+}
+// 単位の小文字（5×7）
+const UNIT={'m':'00000000001101010101101011010110101','k':'00000100001001010100110001010010010'};
+function unit(str,x,y,z=2){for(const ch of str){const b=UNIT[ch];for(let i=0;i<35;i++)if(b[i]==='1')rect(x+(i%5)*z,y+(i/5|0)*z,z,z);x+=6*z}}
+const GS=89; // 降下計の中心
+function panel(){
+  rect(0,SH,W,H-SH,0);rect(0,SH,W,1);
+  const on=mode!=='title',alt=on?String(Math.round(S.h*10)):'0',dist=on?Math.max(0,S.z/1000).toFixed(1):'0.0';
+  text('ALT',6,85,2);text(alt.padStart(4,' '),34,85,2);unit('m',68,81);
+  text('DIST',100,85,2);text(dist,136,85,2);unit('km',160,81);
+  // 降下計：● が真ん中の目盛り内なら適正。上にあれば高い、下にあれば低い
+  rect(194,SH,2,H-SH);
+  rect(214,83,2,13);for(const y of[GS-4,GS+4]){rect(208,y,5,1);rect(217,y,5,1)}rect(204,GS,9,1);rect(217,GS,9,1);
+  text('HI',232,83,1);text('LO',232,91,1);
+  if(mode!=='fly'&&mode!=='ready')return;
+  const e=S.h-ideal(S.z),y=Math.round(GS-Math.max(-1,Math.min(1,e/30))*5);
+  if(Math.abs(e)<=15||(frame>>2)%2===0){rect(209,y-3,12,7,0);for(let j=-2;j<=2;j++){const w=4-Math.max(0,Math.abs(j)-1);rect(215-w,y+j,w*2,1)}}
+}
+function render(){
+  buf.fill(0);
+  if(mode==='title'){
+    S={z:900-(frame*6)%880,x:0,h:0,gate:9};S.h=ideal(S.z)+4;scene();
+    rect(20,0,216,42,0);center('POCKET PILOT',4,4);center('NIGHT LANDING',30,2);
+    rect(54,56,148,14,0);if((frame>>3)%2)center('PUSH ANY KEY',58,2);if(best)text('HI '+best,4,66,1);
+  }else if(mode==='clear'){
+    for(let k=0;k<3;k++){const p=(frame+k*17)%50,cx=[42,214,128][k],cy=[30,36,16][k],r=p*.7;if(p<34)for(let a=0;a<14;a++)rect(Math.round(cx+Math.cos(a*.449)*r),Math.round(cy+Math.sin(a*.449)*r*.8+p*p*.008),p<20?2:1,p<20?2:1)}
+    rect(46,22,164,52,0);center('ALL CLEAR!',26,4);center('SCORE '+score,52,2);center('HI '+best,64,1);
+    if(t>30&&(frame>>3)%2)center('PUSH ANY KEY',82,2);
+    flush();return;
+  }else{
+    scene();weather();hud();if(mode!=='end')gauge();
+    if(mode==='ready'){rect(36,28,184,42,0);center('STAGE '+(stage+1)+'/'+STAGES.length,32,4);center(STAGES[stage].name,58,2)}
+    if(callT>0){rect(80,6,96,20,0);center(call,8,3)}
+    if(mode==='roll'&&roll>SPEED*.6)for(let i=0;i<50;i++){const sd=i%2?1:-1;rect(128+sd*(20+Math.random()*40),66+Math.random()*14,2,2)}
+    if(mode==='end'){
+      rect(24,4,208,66,0);for(let x=24;x<232;x++){rect(x,4,1,2);rect(x,68,1,2)}for(let y=4;y<70;y++){rect(24,y,2,1);rect(230,y,2,1)}
+      if(result.grade==='CRASH'){center('CRASH!',10,5);center(result.why,42,2);center('SCORE '+score,56,2)}
+      else{center(result.grade==='GOOD'?'GOOD LANDING':'HARD LANDING',12,3);center(result.why||'PERFECT!',34,2);center('SCORE '+score,52,2)}
+    }
+  }
+  panel();
+  flush(mode==='end'&&result.grade==='CRASH'&&t<8&&t%4<2);
+}
+/* ===== 入力 ===== */
+function down(k,el){
+  audio();el&&el.classList.add('down');
+  if(mode==='title'){stage=0;score=0;return start()}
+  if(mode==='clear'){if(t<30)return;mode='title';say('<b>どれかのキー</b>で最初から');return}
+  if(mode==='end'){
+    if(t<20)return;
+    if(result.grade==='CRASH'){score=0;return start()}
+    if(stage<LAST){stage++;return start()}
+    mode='clear';t=0;say('全5面クリア！おつかれさまでした');[784,784,784,1047,988,1047,1319].forEach((f,i)=>tone(f,.16,i*.15,'square',.07));return;
+  }
+  if(mode==='fly'||mode==='ready'){
+    if(k==='tp'&&S.th<5){S.th++;tone(660,.05,0,'square',.05)}
+    if(k==='tm'&&S.th>1){S.th--;tone(440,.05,0,'square',.05)}
+  }
+  held[k]=true;
+}
+function up(k,el){held[k]=false;el&&el.classList.remove('down')}
+document.querySelectorAll('.key').forEach(el=>{const k=el.dataset.k;
+  el.addEventListener('pointerdown',e=>{e.preventDefault();window.focus();try{el.setPointerCapture(e.pointerId)}catch(x){}down(k,el)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(n=>el.addEventListener(n,()=>up(k,el)))});
+// 画面を指でなぞっても操縦できる（触れた所を中心にしたスティック）
+glass.addEventListener('pointerdown',e=>{audio();if(mode==='title'||mode==='end'||mode==='clear')return down('x');try{glass.setPointerCapture(e.pointerId)}catch(x){}drag={ox:e.clientX,oy:e.clientY,x:0,y:0}});
+glass.addEventListener('pointermove',e=>{if(!drag)return;const c=v=>Math.max(-1,Math.min(1,v/45));drag.x=c(e.clientX-drag.ox);drag.y=c(drag.oy-e.clientY)});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>glass.addEventListener(n,()=>drag=null));
+const KEYS={ArrowUp:'up',ArrowDown:'dn',ArrowLeft:'L',ArrowRight:'R',' ':'go',z:'tm',x:'tp',Z:'tm',X:'tp'};
+addEventListener('keydown',e=>{const k=KEYS[e.key];if(k){e.preventDefault();if(!e.repeat)down(k)}});
+addEventListener('keyup',e=>{const k=KEYS[e.key];if(k)up(k)});
+document.getElementById('mute').addEventListener('click',e=>{audio();muted=!muted;e.currentTarget.textContent=muted?'♪ OFF':'♪ ON'});
+['touchend','click','pointerup'].forEach(n=>document.addEventListener(n,()=>{if(AC&&AC.state!=='running')audio()}));
+document.addEventListener('touchstart',e=>{if(!e.target.closest('#mute,#back'))e.preventDefault()},{passive:false});
+['touchmove','dblclick','gesturestart','selectstart','contextmenu'].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+addEventListener('blur',()=>{for(const k in held)held[k]=false});
+resize();say('<b>どれかのキー</b>で開始。ジリジリ降りて着陸しよう');
+let last=performance.now(),acc=0;
+function loop(now){acc+=Math.min(200,now-last);last=now;let did=false;while(acc>=50){step();acc-=50;did=true}if(did)render();requestAnimationFrame(loop)}
+render();requestAnimationFrame(loop);
+</script></body></html>
