@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>レジ屋さん</title>
+<meta name="claude:search" content="商品の値札を見て、値段を電卓でどんどん足して会計する30秒の早打ちゲーム。打ち終わるとすぐ次の品が出る。水彩の昭和の商店が舞台で、レジごっこや電卓ゲームの仲間。">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#241912;color:#3a2a1c;font-family:"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+button{font-family:inherit}
+#app{position:relative;max-width:440px;margin:0 auto;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#stage{flex:1;min-height:200px;position:relative;background:url(mise.webp) center bottom/cover}
+#hud{position:absolute;left:10px;right:10px;top:10px;display:flex;justify-content:space-between;font-size:14px}
+#hud span{background:#fff8e8;border-radius:8px;padding:5px 12px;box-shadow:0 2px 6px #0006}
+#hud b{font-size:20px}
+#bar{position:absolute;left:10px;right:10px;top:50px;height:9px;border-radius:5px;background:#0006;overflow:hidden}
+#bar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#f6c453,#f08a3c);transform-origin:left}
+#card{position:absolute;left:50%;bottom:8%;width:190px;margin-left:-95px;text-align:center}
+#card img{height:clamp(70px,15vh,130px);filter:drop-shadow(0 8px 6px #2a150888)}
+#price{background:linear-gradient(#fffdf2,#f3e6c4);border:3px solid #a58a55;border-radius:12px;font-size:44px;font-weight:bold;color:#b1332a;line-height:1.3;box-shadow:0 6px 12px #0007;font-variant-numeric:tabular-nums}
+#price em{font-style:normal;color:#3c9a5a}
+#price small{font-size:20px}
+.in{animation:in .16s cubic-bezier(.3,1.6,.5,1)}
+@keyframes in{from{transform:translateX(90px) scale(.8);opacity:0}}
+.fly{position:absolute;pointer-events:none;animation:fly .35s ease-in forwards}
+@keyframes fly{to{transform:translate(-170px,30px) rotate(-40deg) scale(.35);opacity:0}}
+.pt{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(#fff6b0,#f0a020);pointer-events:none;animation:pt .5s ease-out forwards}
+@keyframes pt{to{transform:translate(var(--x),var(--y)) scale(0);opacity:0}}
+#next{position:absolute;right:10px;bottom:10%;display:flex;flex-direction:column;gap:6px}
+#next img{width:44px;height:44px;object-fit:contain;background:#fff8e8cc;border-radius:10px;padding:4px}
+#combo{position:absolute;left:12px;top:70px;font-size:24px;font-weight:bold;color:#fff;text-shadow:0 2px 0 #b1332a,0 0 8px #000a}
+#pad{padding:10px;background:linear-gradient(160deg,#4a4d55,#24262c);box-shadow:inset 0 3px 0 #8b8f99}
+#lcd{position:relative;height:56px;border-radius:8px;border:3px solid #15161a;background:linear-gradient(#c4d0ae,#aebd98);color:#182013;font:bold 38px ui-monospace,monospace;text-align:right;padding:0 12px;line-height:50px;box-shadow:inset 0 3px 8px #0006;margin-bottom:10px;font-variant-numeric:tabular-nums}
+#lcd small{position:absolute;left:9px;top:2px;font:bold 13px sans-serif;line-height:20px;opacity:.75}
+#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.k{height:clamp(48px,8.6vh,66px);border:0;border-radius:11px;font-size:28px;font-weight:bold;color:#1d1f24;background:linear-gradient(#fcfcfc,#d8dade);box-shadow:0 5px 0 #84878f,0 7px 8px #0007}
+.k.p{transform:translateY(4px);box-shadow:0 1px 0 #84878f;filter:brightness(.85)}
+#c{grid-column:4;grid-row:1;color:#fff;background:linear-gradient(#f08a5a,#c9522b);box-shadow:0 5px 0 #7d2f17}
+#plus{grid-column:4;grid-row:2/4;height:auto;font-size:40px;color:#fff;background:linear-gradient(#7d8490,#555b66);box-shadow:0 5px 0 #2d3138}
+#eq{font-size:36px;color:#fff;background:linear-gradient(#5a9be0,#2c66b0);box-shadow:0 5px 0 #173b68}
+#z{grid-column:span 2;width:100%}
+#basket{position:absolute;left:50%;transform:translateX(-50%);bottom:2%;display:flex;gap:6px;white-space:nowrap}
+#basket i{width:12px;height:12px;border-radius:50%;background:#fff8;box-shadow:0 1px 3px #0009}
+#basket i.on{background:#ffd76a}
+#say{position:absolute;left:10px;top:66px;display:flex;align-items:center;gap:6px}
+#say img{width:46px;height:46px;object-fit:cover;object-position:top;border-radius:50%;background:#fff3dc;box-shadow:0 2px 6px #0007}
+#say span{background:#fff8e8;border-radius:12px;padding:6px 12px;font-size:15px;box-shadow:0 2px 6px #0006}
+#say b{color:#b1332a;font-size:18px}
+#combo{top:120px!important;font-size:19px!important}
+#stage{--h:min(190px,29vh)}
+#who{position:absolute;left:4px;bottom:0;max-width:36%;object-fit:contain;object-position:bottom;filter:drop-shadow(0 5px 7px #2a150888)}
+.come{animation:come .3s ease-out}
+@keyframes come{from{transform:translateX(-60px);opacity:0}}
+#card{left:62%!important;width:180px!important;margin-left:-90px!important}
+#next{top:64px;bottom:auto!important}
+#basket{left:62%!important}
+#say{top:64px!important;max-width:calc(100% - 80px)}
+#combo{top:112px!important}
+#faces{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:300px}
+#faces img{width:38px!important;height:38px!important;object-fit:cover;object-position:top;border-radius:50%;background:#fff3dc}
+#price{white-space:nowrap}
+.chin{position:absolute;white-space:nowrap;left:62%;top:52%;transform:translate(-50%,-50%);font-size:54px;font-weight:bold;color:#fff;text-shadow:0 4px 0 #b1332a,0 0 14px #ffcf5a;pointer-events:none;animation:chin .7s cubic-bezier(.2,1.8,.4,1) forwards}
+@keyframes chin{0%{scale:.3;opacity:0}25%{scale:1.15;opacity:1}75%{scale:1;opacity:1}100%{scale:1;opacity:0;translate:0 -18px}}
+#snd{position:absolute;left:50%;top:9px;transform:translateX(-50%);z-index:6;border:0;border-radius:8px;background:#fff8e8;color:#3a2a1c;font-size:13px;font-weight:bold;padding:7px 12px;box-shadow:0 2px 6px #0006}
+#cover{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;background:#1c130df2;color:#fff3dc;line-height:1.7}
+#cover[hidden]{display:none}
+#cover h1{font-size:30px}
+#cover img{height:min(150px,18vh)}
+#cover .big{font-size:56px;font-weight:bold;color:#ffd76a;line-height:1.2}
+#cover button{border:0;border-radius:26px;padding:14px 44px;font-size:19px;font-weight:bold;background:linear-gradient(#f08a72,#b93a2c);color:#fff;box-shadow:0 4px 0 #6e1f17}
+#cover button:disabled{opacity:.3}
+#count{font-size:110px;font-weight:bold}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="stage">
+  <div id="hud"><span>お客さん <b id="n">0</b> 人</span><span><b id="sec">60</b> 秒</span></div>
+  <div id="bar"><i id="fill"></i></div><button id="snd" type="button"></button>
+  <img id="who" alt="" hidden><div id="say"></div><div id="combo"></div>
+  <div id="card"></div>
+  <div id="next"></div><div id="basket"></div>
+ </div>
+ <div id="pad"><div id="lcd">0</div><div id="keys"></div></div>
+ <div id="cover"><h1>レジ屋さん</h1><img src="haru_h.webp" alt="はるさん"><p>値段を打って <b>＋</b> で足して、<br>最後は <b>＝</b> でチン！<br>60秒で何品打てるかな？</p><button id="go">はじめる</button></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const ITEMS=['tofu','negi','ramune','tamago','soba','mikan','jaga','ninjin','tamanegi','niku','curry','shirataki','hakusai','cabbage','daikon','shiitake','gobou','sausage','mochi','kamaboko','men','sauce','milk','apple'];
+const DISH={ // 料理ごとの材料。素材が増えたらここに足す
+ '年越しそば':['soba','negi','tamago'],
+ 'カレー':['jaga','ninjin','tamanegi','niku','curry'],
+ '肉じゃが':['jaga','ninjin','tamanegi','niku','shirataki'],
+ 'すき焼き':['niku','shirataki','shiitake','hakusai','tofu'],
+ '寄せ鍋':['hakusai','negi','shiitake','tofu','niku'],
+ 'ポトフ':['cabbage','jaga','ninjin','tamanegi','sausage'],
+ '豚汁':['niku','daikon','ninjin','gobou','negi'],
+ 'おでん':['daikon','tamago','shirataki','sausage'],
+ 'ロールキャベツ':['cabbage','niku','tamanegi'],
+ 'お雑煮':['mochi','kamaboko','daikon','ninjin'],
+ '焼きそば':['men','cabbage','niku','sauce'],
+ 'クリームシチュー':['milk','jaga','ninjin','tamanegi','niku'],
+ '湯豆腐':['tofu','negi','shiitake','hakusai'],
+ 'おやつ':['milk','kamaboko']};
+const PRICE={tofu:60,shirataki:70,ramune:70,negi:80,soba:90,ninjin:90,mikan:100,tamanegi:100,gobou:110,jaga:120,daikon:130,tamago:150,cabbage:150,shiitake:160,hakusai:180,curry:200,sausage:220,niku:250,mochi:200,kamaboko:150,men:60,sauce:180,milk:80,apple:100};
+let bag=[],dish='',served=[],cust,since=0;
+const CUST={ // お客さんごとの買い方。hi=来店、bye=会計後の {d} は献立名
+ haru:{img:'c_haru.webp',h:.95,dishes:Object.keys(DISH).filter(d=>d!=='おやつ'),hi:'今日は{d}にするの',bye:'ありがとう。楽しみだねえ'},
+ mama:{img:'c_mama.webp',h:1,dishes:['カレー','肉じゃが','ロールキャベツ','ポトフ','焼きそば'],hi:'今夜は{d}！お願いね',bye:'助かったわ、ありがとう！',more:['mikan','apple']},
+ papa:{img:'c_papa.webp',h:1.05,dishes:['寄せ鍋','おでん','すき焼き'],hi:'今夜は{d}がいいなあ',bye:'体があったまるぞ'},
+ boy:{img:'c_boy.webp',h:1.03,dishes:['ロールキャベツ','年越しそば','おでん'],hi:'急いでます！{d}で！',bye:'あざっす！',rush:true},
+ girl:{img:'c_girl.webp',h:.88,dishes:['カレー','ポトフ','肉じゃが'],hi:'おつかいです！{d}の分！',bye:'ひとりで買えた！',take:3},
+ ojii:{img:'c_ojii.webp',h:.97,dishes:['年越しそば','肉じゃが','おでん'],hi:'{d}を頼むよ',bye:'いい手つきだ。またな'},
+ daiku:{img:'c_daiku.webp',h:1.05,dishes:['焼きそば','豚汁','すき焼き'],hi:'腹ペコだ！{d}！',bye:'よっしゃ、食うぞ！',more:['niku']},
+ onee:{img:'c_onee.webp',h:1.02,dishes:['クリームシチュー','ポトフ','寄せ鍋'],hi:'{d}であったまろうかな',bye:'おつかれさまでした',more:['apple']},
+ obo:{img:'c_obo.webp',h:1.05,dishes:['湯豆腐','お雑煮'],hi:'{d}をいただけますかな',bye:'よい年をお迎えください'},
+ neko:{img:'c_neko.webp',h:.72,dishes:['おやつ'],hi:'にゃ〜ん（{d}…）',bye:'ごろごろ…',lucky:true}};
+Object.values(CUST).forEach(c=>new Image().src=c.img);
+ITEMS.forEach(n=>new Image().src='g_'+n+'.webp');
+let playing=false,typed='',list=[],at=0,total=0,n=0,items=0,busy=false,sales=0,combo=0,maxCombo=0,miss=0,end=0,ac,best=0,raf,muted=false;
+try{best=+localStorage.getItem('haya-best4')||0}catch(e){}
+function beep(f,d=.06,t=0,type='triangle',v=.12){if(!ac||muted)return;const o=ac.createOscillator(),g=ac.createGain(),s=ac.currentTime+t;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+d)}
+function ching(){ // レジの「チン！」
+ [[2093,.2,1.3],[4186,.07,.7],[5650,.04,.4]].forEach(([f,v,d])=>beep(f,d,.09,'sine',v));
+ beep(160,.09,0,'square',.12);beep(110,.1,.04,'square',.1);
+ const t=document.createElement('div');t.className='chin';t.textContent='チン！';$('stage').appendChild(t);setTimeout(()=>t.remove(),700)}
+function make(){ // 最初は はるさん。あとは全員が順ぐりに来る。値段は品物ごとに固定
+ let id;if(n===0){id='haru';dish='年越しそば';bag=Object.keys(CUST).filter(x=>x!=='haru').sort(()=>Math.random()-.5)}
+ else{if(!bag.length)bag=Object.keys(CUST).sort(()=>Math.random()-.5);id=bag.pop()}
+ cust=CUST[id];
+ if(n>0){const l=cust.dishes.filter(d=>d!==dish);dish=l[Math.random()*l.length|0]}
+ let ids=DISH[dish].slice();
+ if(cust.take)ids=ids.sort(()=>Math.random()-.5).slice(0,cust.take);
+ if(cust.more)ids.push(cust.more[Math.random()*cust.more.length|0]);
+ return ids.map(x=>({img:'g_'+x+'.webp',p:String(PRICE[x])}))}
+function say(t){$('say').innerHTML='<span>'+t+'</span>';$('say').classList.remove('in');void $('say').offsetWidth;$('say').classList.add('in')}
+function enter(){const w=$('who');w.hidden=false;w.src=cust.img;w.style.height='calc(var(--h) * '+cust.h+')';w.classList.remove('come');void w.offsetWidth;w.classList.add('come')}
+function lcd(v){$('lcd').innerHTML=(total?'<small>合計 '+total.toLocaleString()+'</small>':'')+v}
+function paint(){
+ const q=list[at];
+ if(q){const s=q.p;let h=0;while(h<typed.length&&typed[h]===s[h])h++;$('price').innerHTML='<em>'+s.slice(0,h)+'</em>'+s.slice(h)+'<small>円</small>'}
+ lcd(typed||total||'0');
+ $('basket').innerHTML=list.map((_,i)=>'<i class="'+(i<at?'on':'')+'"></i>').join('')}
+function show(){
+ typed='';const q=list[at];
+ $('card').innerHTML=q?'<div class="in"><img id="pic" alt="" src="'+q.img+'"><div id="price"></div></div>':'<div class="in"><div id="price" style="font-size:22px;line-height:2.6">＝ を押してね</div></div>';
+ $('next').innerHTML=list.slice(at+1,at+3).map(x=>'<img alt="" src="'+x.img+'">').join('');paint()}
+function customer(){list=make();at=0;total=0;busy=false;since=performance.now();enter();say(cust.hi.replace('{d}','<b>'+dish+'</b>'));show()}
+function shake(msg){
+ miss++;combo=0;$('combo').textContent=msg;typed='';paint();beep(170,.18,0,'square',.08);
+ $('card').animate([{transform:'translateX(-9px)'},{transform:'translateX(9px)'},{transform:'none'}],160)}
+function add(){ // いま打った数を足す
+ const st=$('stage').getBoundingClientRect(),r=$('pic').getBoundingClientRect(),f=$('pic').cloneNode();
+ f.removeAttribute('id');f.className='fly';f.style.cssText=`left:${r.left-st.left}px;top:${r.top-st.top}px;height:${r.height}px`;$('stage').appendChild(f);setTimeout(()=>f.remove(),400);
+ total+=+typed;items++;at++;combo++;maxCombo=Math.max(maxCombo,combo);
+ $('combo').textContent=combo>2?combo+'れんぞく！':'';
+ const up=Math.pow(2,Math.min(combo,12)/12);beep(880*up,.09);beep(1320*up,.14,.05)}
+function pay(){ // ＝で合計
+ busy=true;typed='';n++;sales+=total;$('n').textContent=n;
+ const sum=total;total=0;lcd(sum.toLocaleString());
+ $('card').innerHTML='<div class="in"><div id="price">'+sum.toLocaleString()+'<small>円</small></div></div>';$('next').innerHTML='';$('basket').innerHTML='';$('combo').textContent='まいどあり！';served.push(cust.img);say(cust.bye);
+ if(cust.lucky){end+=3000;$('combo').textContent='招き猫！ ＋3秒';beep(2637,.3,.2,'sine',.14)}
+ if(cust.rush&&performance.now()-since<7000){end+=3000;$('combo').textContent='はやい！ ＋3秒';beep(2637,.3,.2,'sine',.14)}
+ ching();
+ const st=$('stage').getBoundingClientRect(),r=$('price').getBoundingClientRect();
+ for(let i=0;i<14;i++){const d=document.createElement('i');d.className='pt';d.style.cssText=`left:${r.left-st.left+r.width/2}px;top:${r.top-st.top+r.height/2}px;--x:${Math.cos(i*.45)*150}px;--y:${Math.sin(i*.45)*90}px`;$('stage').appendChild(d);setTimeout(()=>d.remove(),520)}
+ setTimeout(()=>{if(playing||paused){$('combo').textContent='';customer()}},650)}
+function press(k){
+ if(!playing||busy)return;
+ const q=list[at];
+ if(k==='C'){typed='';paint();beep(300);return}
+ if(k==='＋'){if(!typed)return;if(!q||typed!==q.p)return shake('ちがうよ〜');add();show();return}
+ if(k==='＝'){
+  if(!q){if(typed)return shake('ちがうよ〜');return pay()}
+  if(!typed)return shake('まだあるよ');
+  if(typed!==q.p)return shake('ちがうよ〜');
+  if(at<list.length-1){add();show();$('combo').textContent='まだあるよ';return}
+  add();return pay()}
+ if(!q||typed.length>=6)return;
+ typed+=k;beep(620+Math.random()*100,.04,0,'square',.06);paint()}
+function tick(){
+ const left=Math.max(0,end-performance.now());$('sec').textContent=Math.ceil(left/1000);$('fill').style.transform=`scaleX(${Math.min(1,left/60000)})`;
+ if(left>0)raf=requestAnimationFrame(tick);else finish()}
+function start(){
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+ n=items=sales=combo=maxCombo=miss=total=0;bag=[];served=[];$('say').innerHTML='';$('who').hidden=true;busy=false;typed='';$('n').textContent=0;$('sec').textContent=60;$('fill').style.transform='';$('combo').textContent='';$('card').innerHTML='';$('next').innerHTML='';$('lcd').textContent='0';$('basket').innerHTML='';
+ document.activeElement?.blur();
+ let c=3;const step=()=>{if(c){$('cover').innerHTML='<div id="count">'+c+'</div>';beep(660,.12);c--;setTimeout(step,600)}else{$('cover').hidden=true;playing=true;beep(1320,.3);customer();end=performance.now()+60000;tick();if(document.hidden)pause()}};step()}
+function finish(){
+ playing=false;const rec=items>best;if(rec){best=items;try{localStorage.setItem('haya-best4',items)}catch(e){}}
+ [1047,1319,1568].forEach((f,i)=>beep(f,.6,i*.12,'sine',.15));
+ const word=items>=48?'手が見えないよ！':items>=34?'すごいねえ、名人だよ。':items>=20?'いい手つきだねえ。':'ゆっくりでいいんだよ。';
+ $('cover').innerHTML=`<img src="haru_${items>=20?'h':'n'}.webp" alt="はるさん"><p>「${word}」</p><div class="big">${items}品</div><p>お客さん ${n}人</p><div id="faces">${[...new Set(served)].map(x=>'<img alt="" src="'+x+'">').join('')}</div><p>売上 ${sales.toLocaleString()}円　最高 ${maxCombo}れんぞく<br>打ち間違い ${miss}回<br>${rec?'🎉 新記録！':'これまでの記録 '+best+'品'}</p><button id="go" disabled>もう一回</button>`;
+ $('cover').hidden=false;const b=$('go');b.onclick=start;setTimeout(()=>b.disabled=false,900)}
+['7','8','9','C','4','5','6','＋','1','2','3','0','00','＝'].forEach(k=>{
+ const b=document.createElement('button');b.className='k';b.textContent=k;if(k==='C')b.id='c';if(k==='＋')b.id='plus';if(k==='＝')b.id='eq';if(k==='0')b.id='z';
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('p');press(k);setTimeout(()=>b.classList.remove('p'),80)});
+ $('keys').appendChild(b)});
+addEventListener('keydown',e=>{if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Enter'){e.preventDefault();press('＝')}else if(e.key==='+'){press('＋')}else if(e.key==='='){press('＝')}else if(e.key==='Backspace'||e.key==='Escape')press('C')});
+$('go').onclick=start;
+// 音のオン・オフ
+function sndLabel(){$('snd').textContent=muted?'🔇 音なし':'🔊 音あり'}
+try{muted=localStorage.getItem('haya-mute')==='1'}catch(e){}
+sndLabel();
+$('snd').onclick=()=>{muted=!muted;try{localStorage.setItem('haya-mute',muted?'1':'0')}catch(e){}sndLabel();$('snd').blur()};
+// 画面を離れたら一時停止
+let paused=false,rest=0,rushed=0;
+function pause(){if(!playing)return;playing=false;paused=true;cancelAnimationFrame(raf);rest=Math.max(0,end-performance.now());rushed=performance.now()-since;
+ $('cover').innerHTML='<h1>ひと休み中</h1><p>のこり '+Math.ceil(rest/1000)+' 秒</p><button id="go">つづける</button>';$('cover').hidden=false;
+ $('go').onclick=()=>{paused=false;playing=true;$('cover').hidden=true;ac&&ac.resume();end=performance.now()+rest;since=performance.now()-rushed;tick()}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
+</script>
+</body>
+</html>
