@@ -113,7 +113,7 @@ const DISH={ // 料理ごとの材料。素材が増えたらここに足す
  'おやつ':['milk','kamaboko']};
 const PRICE={bread:178,natto:127,banana:189,salmon:398,yogurt:143,choco:118,
  umbrella:1589,kagami:1274,ikura:1963,yutanpo:2137,sake:2386,unagi:2857,donabe:2983,kettle:3254,fruit:3648,pot:4768,knife:5476,melon:6492,
- tofu:68,shirataki:78,ramune:73,negi:83,soba:96,ninjin:87,mikan:108,tamanegi:98,gobou:113,jaga:124,daikon:137,tamago:158,cabbage:146,shiitake:163,hakusai:187,curry:198,sausage:218,niku:248,mochi:196,kamaboko:153,men:58,sauce:176,milk:84,apple:107,
+ tofu:68,shirataki:128,ramune:73,negi:158,soba:136,ninjin:117,mikan:108,tamanegi:148,gobou:113,jaga:124,daikon:137,tamago:158,cabbage:146,shiitake:163,hakusai:187,curry:198,sausage:218,niku:1248,mochi:196,kamaboko:153,men:58,sauce:176,milk:214,apple:107,
  rice:3987,pan:2468,cake:4386,sashimi:8765,crab:12847,futon:15873,wagyu:16293,range:18396,kadomatsu:23571,cleaner:24618,kotatsu:27649,osechi:29638,cooker:32785,bike:39528,goldcat:77777,tv:89762,camera:98214,washer:128479,fridge:164832,watch:187946,furisode:248391,tuna:298657,ring:356812,piano:785463};
 // 大口のお客さん。何人かに1人だけ来て、高い品を2〜3点買う(合計は100万円未満)
 const BIG={
@@ -122,8 +122,8 @@ const BIG={
  okami:{img:'c_okami.webp',h:1.04,goods:['futon','kotatsu','pan','rice','osechi','kadomatsu','crab'],hi:'旅館の<b>お正月支度</b>です',bye:'ぜひ泊まりにいらしてね'},
  taisho:{img:'c_taisho.webp',h:1.04,goods:['tuna','crab','sashimi','rice','pan','wagyu'],hi:'<b>仕入れ</b>だ！威勢よく頼むぜ',bye:'へい、まいど！'},
  shinkon:{img:'c_shinkon.webp',h:1.02,goods:['fridge','washer','range','cooker','cleaner','futon','bike','tv'],hi:'<b>新生活</b>の準備なんです',bye:'ふたりで大事に使います！'}};
-let bigBag=[];
-let bag=[],dish='',served=[],cust,since=0;
+
+let dish='',served=[],cust,since=0;
 const CUST={ // お客さんごとの買い方。hi=来店、bye=会計後の {d} は献立名
  haru:{img:'c_haru.webp',h:.95,dishes:Object.keys(DISH).filter(d=>d!=='おやつ'),hi:'今日は{d}にするの',bye:'ありがとう。楽しみだねえ'},
  mama:{img:'c_mama.webp',h:1,dishes:['カレー','肉じゃが','ロールキャベツ','ポトフ','焼きそば'],hi:'今夜は{d}！お願いね',bye:'助かったわ、ありがとう！',more:['mikan','apple']},
@@ -144,24 +144,21 @@ function ching(){ // レジの「チン！」
  [[2093,.2,1.3],[4186,.07,.7],[5650,.04,.4]].forEach(([f,v,d])=>beep(f,d,.09,'sine',v));
  beep(160,.09,0,'square',.12);beep(110,.1,.04,'square',.1);
  const t=document.createElement('div');t.className='chin';t.textContent='チン！';$('stage').appendChild(t);setTimeout(()=>t.remove(),700)}
-function make(){ // 最初は はるさん。あとは順ぐりに来る。3人目と以後4人ごとに大口客
- if(n%4===2){
-  if(!bigBag.length)bigBag=Object.keys(BIG).sort(()=>Math.random()-.5);
-  cust=BIG[bigBag.pop()];
+function make(){ // お客さんは大口客も含めて全員から毎回くじ引き(同じ人の連続だけ避ける)
+ const all={...CUST,...BIG},keys=Object.keys(all).filter(k=>all[k]!==cust),id=keys[Math.random()*keys.length|0];
+ cust=all[id];
+ if(cust.goods){
   const want=2+(Math.random()*2|0),ids=[];let sum=0;
   for(const x of cust.goods.slice().sort(()=>Math.random()-.5)){if(ids.length<want&&sum+PRICE[x]<1000000){ids.push(x);sum+=PRICE[x]}}
   return ids.map(x=>({img:'g_'+x+'.webp',p:String(PRICE[x])}))}
- let id;if(n===0){id='haru';dish='年越しそば';bag=Object.keys(CUST).filter(x=>x!=='haru').sort(()=>Math.random()-.5)}
- else{if(!bag.length)bag=Object.keys(CUST).sort(()=>Math.random()-.5);id=bag.pop()}
- cust=CUST[id];
- if(n>0){const l=cust.dishes.filter(d=>d!==dish);dish=l[Math.random()*l.length|0]}
+ let l=cust.dishes.filter(d=>d!==dish);if(!l.length)l=cust.dishes;dish=l[Math.random()*l.length|0];
  let ids=DISH[dish].slice();
  if(cust.take)ids=ids.sort(()=>Math.random()-.5).slice(0,cust.take);
  if(cust.more)ids.push(cust.more[Math.random()*cust.more.length|0]);
  const pick=a=>a[Math.random()*a.length|0];
- if(n>0&&Math.random()<.5)ids.push(pick(['bread','natto','banana','salmon','yogurt','choco'])); // 3桁のついで買い
- if(n>0&&!cust.take&&!cust.lucky&&!cust.rush&&Math.random()<.4) // 4桁のついで買い
-  ids.push(pick(['rice','pan','cake','sashimi','umbrella','kagami','ikura','yutanpo','sake','unagi','donabe','kettle','fruit','pot','knife','melon']));
+ if(Math.random()<.4)ids.push(pick(['bread','natto','banana','salmon','yogurt','choco'])); // 3桁のついで買い
+ if(!cust.take&&!cust.lucky&&!cust.rush){const four=['rice','pan','cake','sashimi','umbrella','kagami','ikura','yutanpo','sake','unagi','donabe','kettle','fruit','pot','knife','melon'].sort(()=>Math.random()-.5); // 4桁のついで買い
+  if(Math.random()<.8)ids.push(four[0]);if(Math.random()<.35)ids.push(four[1])}
  return ids.map(x=>({img:'g_'+x+'.webp',p:String(PRICE[x])}))}
 function say(t){$('say').innerHTML='<span>'+t+'</span>';$('say').classList.remove('in');void $('say').offsetWidth;$('say').classList.add('in')}
 function enter(){const w=$('who');w.hidden=false;w.src=cust.img;w.style.height='calc(var(--h) * '+cust.h+')';w.classList.remove('come');void w.offsetWidth;w.classList.add('come')}
@@ -218,7 +215,7 @@ function tick(){
  if(left>0)raf=requestAnimationFrame(tick);else finish()}
 function start(){
  ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
- n=items=sales=combo=maxCombo=miss=total=0;bag=[];bigBag=[];served=[];$('say').innerHTML='';$('who').hidden=true;busy=false;typed='';$('n').textContent=0;$('sec').textContent=60;$('fill').style.transform='';$('combo').textContent='';$('card').innerHTML='';$('next').innerHTML='';$('lcd').textContent='0';$('basket').innerHTML='';
+ n=items=sales=combo=maxCombo=miss=total=0;cust=null;dish='';served=[];$('say').innerHTML='';$('who').hidden=true;busy=false;typed='';$('n').textContent=0;$('sec').textContent=60;$('fill').style.transform='';$('combo').textContent='';$('card').innerHTML='';$('next').innerHTML='';$('lcd').textContent='0';$('basket').innerHTML='';
  document.activeElement?.blur();
  let c=3;const step=()=>{if(c){$('cover').innerHTML='<div id="count">'+c+'</div>';beep(660,.12);c--;setTimeout(step,600)}else{$('cover').hidden=true;playing=true;beep(1320,.3);customer();end=performance.now()+60000;tick();if(document.hidden)pause()}};step()}
 function finish(){
