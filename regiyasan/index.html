@@ -94,7 +94,8 @@ button{font-family:inherit}
 <script>
 const $=id=>document.getElementById(id);
 const ITEMS=['tofu','negi','ramune','tamago','soba','mikan','jaga','ninjin','tamanegi','niku','curry','shirataki','hakusai','cabbage','daikon','shiitake','gobou','sausage','mochi','kamaboko','men','sauce','milk','apple',
- 'tv','fridge','washer','cooker','range','cleaner','rice','pan','futon','kotatsu','bike','camera','sashimi','osechi','crab','wagyu','tuna','cake','goldcat','furisode','watch','ring','piano','kadomatsu'];
+ 'tv','fridge','washer','cooker','range','cleaner','rice','pan','futon','kotatsu','bike','camera','sashimi','osechi','crab','wagyu','tuna','cake','goldcat','furisode','watch','ring','piano','kadomatsu',
+ 'donabe','pot','kettle','knife','yutanpo','umbrella','kagami','sake','fruit','unagi','ikura','melon','bread','natto','banana','salmon','yogurt','choco'];
 const DISH={ // 料理ごとの材料。素材が増えたらここに足す
  '年越しそば':['soba','negi','tamago'],
  'カレー':['jaga','ninjin','tamanegi','niku','curry'],
@@ -110,7 +111,9 @@ const DISH={ // 料理ごとの材料。素材が増えたらここに足す
  'クリームシチュー':['milk','jaga','ninjin','tamanegi','niku'],
  '湯豆腐':['tofu','negi','shiitake','hakusai'],
  'おやつ':['milk','kamaboko']};
-const PRICE={tofu:68,shirataki:78,ramune:73,negi:83,soba:96,ninjin:87,mikan:108,tamanegi:98,gobou:113,jaga:124,daikon:137,tamago:158,cabbage:146,shiitake:163,hakusai:187,curry:198,sausage:218,niku:248,mochi:196,kamaboko:153,men:58,sauce:176,milk:84,apple:107,
+const PRICE={bread:178,natto:127,banana:189,salmon:398,yogurt:143,choco:118,
+ umbrella:1589,kagami:1274,ikura:1963,yutanpo:2137,sake:2386,unagi:2857,donabe:2983,kettle:3254,fruit:3648,pot:4768,knife:5476,melon:6492,
+ tofu:68,shirataki:78,ramune:73,negi:83,soba:96,ninjin:87,mikan:108,tamanegi:98,gobou:113,jaga:124,daikon:137,tamago:158,cabbage:146,shiitake:163,hakusai:187,curry:198,sausage:218,niku:248,mochi:196,kamaboko:153,men:58,sauce:176,milk:84,apple:107,
  rice:3987,pan:2468,cake:4386,sashimi:8765,crab:12847,futon:15873,wagyu:16293,range:18396,kadomatsu:23571,cleaner:24618,kotatsu:27649,osechi:29638,cooker:32785,bike:39528,goldcat:77777,tv:89762,camera:98214,washer:128479,fridge:164832,watch:187946,furisode:248391,tuna:298657,ring:356812,piano:785463};
 // 大口のお客さん。何人かに1人だけ来て、高い品を2〜3点買う(合計は100万円未満)
 const BIG={
@@ -155,6 +158,10 @@ function make(){ // 最初は はるさん。あとは順ぐりに来る。3人�
  let ids=DISH[dish].slice();
  if(cust.take)ids=ids.sort(()=>Math.random()-.5).slice(0,cust.take);
  if(cust.more)ids.push(cust.more[Math.random()*cust.more.length|0]);
+ const pick=a=>a[Math.random()*a.length|0];
+ if(n>0&&Math.random()<.5)ids.push(pick(['bread','natto','banana','salmon','yogurt','choco'])); // 3桁のついで買い
+ if(n>0&&!cust.take&&!cust.lucky&&!cust.rush&&Math.random()<.4) // 4桁のついで買い
+  ids.push(pick(['rice','pan','cake','sashimi','umbrella','kagami','ikura','yutanpo','sake','unagi','donabe','kettle','fruit','pot','knife','melon']));
  return ids.map(x=>({img:'g_'+x+'.webp',p:String(PRICE[x])}))}
 function say(t){$('say').innerHTML='<span>'+t+'</span>';$('say').classList.remove('in');void $('say').offsetWidth;$('say').classList.add('in')}
 function enter(){const w=$('who');w.hidden=false;w.src=cust.img;w.style.height='calc(var(--h) * '+cust.h+')';w.classList.remove('come');void w.offsetWidth;w.classList.add('come')}
