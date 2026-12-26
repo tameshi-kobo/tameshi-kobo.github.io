@@ -263,7 +263,7 @@ input[type=range]{width:100%;height:34px;accent-color:#d6452a}
  </div>
 
  <div id="sCrawl" class="scr"><div id="crStars"></div><div id="crView"><div id="crBox"></div></div><div id="crMask"></div><div id="crBot"></div><canvas id="crHorse" width="300" height="300"></canvas><div id="crHint">タップで飛ばす</div></div>
- <div id="sChart" class="scr"><div id="crStars2" style="position:absolute;inset:0;opacity:.8;background-image:radial-gradient(1.4px 1.4px at 12% 18%,#fff9,#0000),radial-gradient(1px 1px at 34% 8%,#fff8,#0000),radial-gradient(1.6px 1.6px at 61% 22%,#fffa,#0000),radial-gradient(1px 1px at 82% 12%,#fff8,#0000),radial-gradient(1.2px 1.2px at 91% 34%,#fff9,#0000),radial-gradient(1px 1px at 22% 74%,#fff7,#0000),radial-gradient(1.3px 1.3px at 74% 84%,#fff8,#0000),radial-gradient(1px 1px at 8% 62%,#fff6,#0000)"></div><div id="chT"><b></b><i>この仔の力</i></div><svg id="chSvg" viewBox="-50 0 500 420"></svg><div id="chSp"><button id="bSpell">ふっかつのじゅもん</button><div id="spT"></div></div><div id="chHint">タップで進む</div></div>
+ <div id="sChart" class="scr"><div id="crStars2" style="position:absolute;inset:0;opacity:.8;background-image:radial-gradient(1.4px 1.4px at 12% 18%,#fff9,#0000),radial-gradient(1px 1px at 34% 8%,#fff8,#0000),radial-gradient(1.6px 1.6px at 61% 22%,#fffa,#0000),radial-gradient(1px 1px at 82% 12%,#fff8,#0000),radial-gradient(1.2px 1.2px at 91% 34%,#fff9,#0000),radial-gradient(1px 1px at 22% 74%,#fff7,#0000),radial-gradient(1.3px 1.3px at 74% 84%,#fff8,#0000),radial-gradient(1px 1px at 8% 62%,#fff6,#0000)"></div><div id="chT"><b></b><i>この仔の力</i></div><svg id="chSvg" viewBox="-50 0 500 420"></svg><div id="chSp"><button id="bSpell">牧場の合言葉</button><div id="spT"></div></div><div id="chHint">タップで進む</div></div>
  <div id="sTsu" class="scr"><div id="tsuT"><small id="tsuS">１万分の１の奇跡</small><b>つづく</b></div></div>
  <div id="sCer" class="scr"><div id="cerBg"></div><canvas id="cerCv"></canvas><div id="cerTi"><b>優　勝</b><i id="cerName"></i></div><div id="cerBtn"><button class="btn gold" id="bCerEnd" style="width:70%">この仔の力を振り返る</button></div></div>
  <div id="sFan" class="scr"><div id="fanBg"></div><div id="fanTi"><b id="fanName"></b><i id="fanDist"></i></div><div id="fanCloth"></div><div id="fanCl"><b id="fanClN"></b><i id="fanClD"></i></div><div id="fanFade"></div></div>
@@ -1079,7 +1079,7 @@ function playEnding(win){
  [[0,392],[.15,494],[.3,587]].forEach(q=>AU.tone(q[1],1.1+q[0],2.2,'sine',.05));
 }
 
-// ---------- ふっかつのじゅもん（裏機能：ゲーム中は使わない。能力をひらがなで書き出すだけ） ----------
+// ---------- 牧場の合言葉（裏機能：ゲーム中は使わない。能力をひらがなで書き出すだけ） ----------
 // 規則：ひらがな64字の表（下）の順番で、0〜63の数字に置きかえる。
 //  能力6つ（スピード・スタミナ・瞬発力・勝負根性・パワー・賢さ）＝各2字：値＝1字目×64＋2字目 ／ 13字目＝種牡馬（0テツノ・1オウカ・2ハヤテ） ／ 14字目＝（100万なら32）＋ダービー着順（0は不明） ／ 15字目＝ダービーの騎手（0鷹森・1月島・2村雨・3星野・4牧場の騎手。無ければ不明） ／ 16字目＝目指したダービー（0マイル1600・1ミドル2000・2クラシック2400。無ければミドル）
 var SP_T='あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだばびぶべぼぱぴ';
