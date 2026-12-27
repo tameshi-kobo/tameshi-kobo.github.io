@@ -611,7 +611,7 @@
 <div style="background:#fff;border:2px solid #8a4b00;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px"><p style="margin:0;font-size:15px;font-weight:700;color:#8a4b00">ご利用の前に</p><ul style="margin:0;padding-left:20px;font-size:13px;line-height:1.7"><li>ほとんどのアプリは、登録なしで遊べます。</li><li>公開版では、生成AIを使う機能は動きません。</li><li>通信対戦も、使えない場合があります。</li></ul></div>
 
 </section>
-<footer style="padding:24px 20px;font-size:12px;line-height:1.8">どれも試作中です。感想の受付は準備中です。</footer>
+<footer style="padding:24px 20px;font-size:12px;line-height:1.8">どれも試作中です。感想の受付は準備中です。<br>見られた数・あそばれた数は、匿名で数えています（Cookieは使いません）。</footer>
 </div></template>
 <script>
 var DROP = [9, 22, 23]; // 掲載しない作品の番号
@@ -807,5 +807,46 @@ document.addEventListener('click', function (e) {
     navigator.share({ title: name, text: name + '（ためし工房）', url: url }).catch(function (err) { if (!err || err.name !== 'AbortError') copy(); });
   } else copy();
 }, true);
+</script>
+<style>.plays{margin:0;text-align:center;font-size:12px;color:#8a6a4f}</style>
+<script data-goatcounter="https://tamesikobo.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>
+(function () {
+  var BASE = 'https://tamesikobo.goatcounter.com/counter/', MIN = 10, cache = {};
+  function key(a) {
+    var u; try { u = new URL(a.href); } catch (e) { return ''; }
+    var p = u.pathname.split('/').filter(Boolean), id = '';
+    if (u.hostname === 'tameshi-kobo.github.io' || u.hostname === 'tameshi-kobo.itch.io') id = p[0];
+    else if (u.hostname === 'claude.ai' || u.hostname === 'muse.ai') id = p[1];
+    return id ? '/play/' + id : '';
+  }
+  function isPlay(a) { return a && a.textContent.trim() === 'あそぶ'; }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!isPlay(a)) return;
+    var k = key(a), g = window.goatcounter;
+    if (k && g && g.count) g.count({ path: k, title: 'あそぶ' });
+  }, true);
+  function show() {
+    Array.prototype.forEach.call(document.querySelectorAll('[id^="pn"]'), function (panel) {
+      if (panel.style.display === 'none' || panel.querySelector('.plays')) return;
+      var a = Array.prototype.filter.call(panel.querySelectorAll('a[href]'), isPlay)[0];
+      var k = a && key(a);
+      if (!k) return;
+      var el = document.createElement('p');
+      el.className = 'plays'; el.hidden = true;
+      a.parentNode.parentNode.insertBefore(el, a.parentNode);
+      if (!cache[k]) cache[k] = fetch(BASE + encodeURIComponent(k) + '.json')
+        .then(function (r) { return r.ok ? r.json() : { count: '0' }; })
+        .then(function (j) { return parseInt(String(j.count).replace(/\D/g, ''), 10) || 0; })
+        .catch(function () { delete cache[k]; return 0; });
+      cache[k].then(function (n) {
+        if (n >= MIN) { el.textContent = 'これまで ' + n.toLocaleString('ja-JP') + '回 あそばれました'; el.hidden = false; }
+      });
+    });
+  }
+  new MutationObserver(show).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
+  show();
+})();
 </script>
 </body></html>
