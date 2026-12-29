@@ -587,7 +587,7 @@ function howScreen(){
 
 /* ---------- 7. 次号予告 ---------- */
 function nextIssue(){
- scr.innerHTML=`<div class="head"><div class="no">7</div><h2>次号よこく</h2></div><div class="mag"><div class="issue hand"><span class="stamp2">第3号</span><div class="bigt">ソノシート</div><div class="disc"></div>ぺらぺらの レコードを 手で まわすと…<br>どんな音が きこえるかな？<br><small>ひので理科社</small></div>
+ scr.innerHTML=`<div class="head"><div class="no">7</div><h2>次号よこく</h2></div><div class="mag"><div class="issue hand"><span class="stamp2">第3号</span><div class="bigt" style="font-size:clamp(24px,5.4vh,38px)">ぺらぺらレコード</div><div class="disc"></div>赤い うすい 円ばんを 手で まわすと…<br>どんな音が きこえるかな？<br><small>ひので理科社</small></div>
  <div class="issue hand"><span class="stamp2">第4号</span><div class="bigt" style="font-size:clamp(22px,5vh,34px);line-height:1.9;margin-top:4px"><ruby>高床<rt>たかゆか</rt></ruby>式<ruby>倉庫<rt>そうこ</rt></ruby></div>むかしの 人は、どうして 床を 高く したのかな？<br>つくって たしかめてみよう…<br><small>ひので理科社</small></div><div class="note"><b>よい子のきまり</b>：あそんだあとは、水を ながして かたづけよう。</div>
  <div class="row"><button id="again">もういちど ネガ作り</button><button id="book">じっけんノート</button><button id="top">タイトルへ</button></div></div>`;
  $('#again').onclick=()=>go(modeScreen);$('#book').onclick=()=>go(albumScreen);$('#top').onclick=()=>go(titleScreen);
