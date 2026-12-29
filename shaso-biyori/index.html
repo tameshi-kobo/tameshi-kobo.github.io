@@ -2712,7 +2712,7 @@ function buildMeshes(E){
   b=new MB();b.box(-2,0,-2.4,2,2.4,2.4,[.34,.26,.19],0,0,.6,1);gable(b,-2,-2.4,2,2.4,2.4,1,[.34,.26,.19]);roof(b,-2,-2.4,2,2.4,2.4,1,.4,[.38,.30,.26],0);add('shed',b,{sh:true,far:420});
   // ---- 電柱・街灯・柵・壁
   b=new MB();const con=[.46,.45,.43];b.cyl(0,0,9.5,0,.17,.11,7,con,0,0,.7,1);b.box(-1,8.5,-.06,1,8.62,.06,con);b.box(-.8,7.6,-.06,.8,7.72,.06,con);b.cyl(.38,6.6,7.5,.1,.24,.24,8,[.5,.52,.53]);
-  for(const[x,y]of[[-.9,8.7],[0,8.75],[.9,8.7],[-.7,7.75],[.7,7.75]]){for(let i=0;i<6;i++){const t=i/6,u=(i+1)/6,sg=q=>-3.2*q*(1-q);b.beam([x,y+sg(t),t*32],[x,y+sg(u),u*32],.045,[.035,.035,.04],0,1);}}add('util',b,{sh:true,far:420});
+  for(const[x,y]of[[-.9,8.7],[.9,8.7],[0,7.75]]){for(let i=0;i<6;i++){const t=i/6,u=(i+1)/6,sg=q=>-3.2*q*(1-q);b.beam([x,y+sg(t),t*32],[x,y+sg(u),u*32],.045,[.035,.035,.04],0,1);}}add('util',b,{sh:true,far:420});
   b=new MB();b.cyl(0,0,5.4,0,.08,.06,6,[.30,.34,.33]);b.beam([0,5.4,0],[.9,5.75,0],.07,[.30,.34,.33]);b.box(.6,5.66,-.12,1.25,5.76,.12,[.34,.36,.36]);b.box(.66,5.60,-.09,1.2,5.66,.09,[1,.82,.52],6,0,2.4,2.4);add('lamp',b,{far:380});
   b=new MB();for(let i=0;i<4;i++)b.box(-.03,-.3,i*2.5-.03,.03,1.15,i*2.5+.03,[.36,.48,.42]);for(const y of[.25,.65,1.08])b.box(-.02,y,0,.02,y+.045,10,[.42,.55,.48]);add('fence',b,{far:240,bent:true,near:1,sh:true});
   b=new MB();b.box(-.08,-.4,0,.08,1.55,10,[.50,.49,.46],12,0,.7,1);b.box(-.14,1.55,0,.14,1.64,10,[.56,.55,.52]);for(let i=0;i<5;i++)b.box(-.13,-.4,i*2-.07,.13,1.6,i*2+.07,[.55,.54,.51]);add('wall',b,{far:320,bent:true,near:1,sh:true});
@@ -2725,7 +2725,7 @@ function buildMeshes(E){
   // 線：断面を十字にして、遠くでも1本に見せる
   b=new MB();const wire=(x,y0,y1,sag,w=1)=>{const n=10;for(let i=0;i<n;i++){const t=i/n,u=(i+1)/n,Y=q=>lerp(y0,y1,q)-sag*4*q*(1-q);const A=[x,Y(t),t*50],B=[x,Y(u),u*50];
     for(const[nx,ny]of[[1,0],[0,1]]){const q=(p,s)=>b.p(p[0],p[1],p[2],nx*s*w,ny*s*w,0,[.05,.05,.05],23,1,0);q(A,-1);q(A,1);q(B,1);q(A,-1);q(B,1);q(B,-1);}}};
-  for(const x of[0,3.9]){wire(x,5.2,5.2,0);wire(x,6.3,6.3,.62);}wire(-3.15,8,8,.55);wire(7.05,8,8,.55);add('wires',b,{far:900,bent:true,wire:true,back:60,near:1});
+  for(const x of[0,3.9]){wire(x,5.2,5.2,0);}add('wires',b,{far:900,bent:true,wire:true,back:60,near:1});
   // 線路（10m）
   b=new MB();const prof=[[-3.3,-.75],[-2.35,-.12],[-1.6,-.02],[1.6,-.02],[1.95,-.06],[2.3,-.02],[5.5,-.02],[6.25,-.12],[7.2,-.75]];const bc=[.275,.255,.23];
   const bed=(name,prof,bc)=>{const b=new MB();for(let i=0;i<prof.length-1;i++)for(let k=0;k<2;k++){const[p,q]=[prof[i],prof[i+1]],l=Math.hypot(q[0]-p[0],q[1]-p[1]),n=[-(q[1]-p[1])/l,(q[0]-p[0])/l,0];b.quad([p[0],p[1],k*5],[q[0],q[1],k*5],[q[0],q[1],k*5+5],[p[0],p[1],k*5+5],bc,21,1,0,n);}add(name,b,{far:1300,bent:true,near:1});};
