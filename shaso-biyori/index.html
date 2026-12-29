@@ -5326,6 +5326,8 @@ function paintBento(id,w,h,dpr){const B=PREFS[id].bento,c=mkCanvas(w*dpr,h*dpr),
   for(const[k,v,x,y,W,Hh]of B.layout){const X=ix+x*iw,Y=iy+y*ih,ww=W*iw-(x+W<.99?5:0),hh=Hh*ih-(y+Hh<.99?5:0);g.save();rr(g,X,Y,ww,hh,5);g.clip();if(!['clams','shirasu','sakuraebi','misokatsu','tekone','barazushi','taimeshi','iriko','anago','takomeshi','karaimo','jushi','takana','torimeshi','shijimi','dondoroke','katsumeshi','amenoio','kinrice','shiraebi','salmonrice','yakizuke','hinaimeshi','juhyogohan','noppe','imoni','hotategohan','ikuragohan','chanchan','shigureni','gyutanmeshi','sosukatsu','maitakemeshi','kozuyu','negisuki','wakasagi','peanutmiso','imogohan','torimotsu'].includes(k)){g.fillStyle=lg(g,X,Y,X,Y+hh,[0,'#c89b5e'],[1,'#e4c48f']);g.fillRect(X,Y,ww,hh);}(FOOD[k]||FOOD.greens)(g,X,Y,ww,hh,r,v);
     g.fillStyle=lg(g,X,Y,X,Y+hh*.16+6,[0,'rgba(40,20,0,.42)'],[1,'rgba(40,20,0,0)']);g.fillRect(X,Y,ww,hh*.16+6);g.fillStyle=lg(g,X,Y,X+14,Y,[0,'rgba(40,20,0,.3)'],[1,'rgba(40,20,0,0)']);g.fillRect(X,Y,14,hh);g.restore();}
   g.strokeStyle='rgba(255,235,200,.55)';g.lineWidth=1.5;rr(g,2,2,w-4,h-4,9);g.stroke();return c;}
+/* 縦書き1文字：のばし棒は縦向き、小さい字は右上に寄せる */
+function vch(g,ch,x,y,fs){g.save();g.translate(x,y);if('ー〜～'.includes(ch)){g.rotate(Math.PI/2);g.scale(1,-1);}else if('ぁぃぅぇぉっゃゅょァィゥェォッャュョ'.includes(ch))g.translate(fs*.11,-fs*.11);g.fillText(ch,0,0);g.restore();}
 function paintLid(id,w,h,dpr){const B=PREFS[id].bento,c=mkCanvas(w*dpr,h*dpr),g=c.getContext('2d');g.scale(dpr,dpr);const[a,b]=B.paper;
   rr(g,0,0,w,h,10);g.save();g.clip();g.fillStyle=lg(g,0,0,w,h,[0,shade(b,.25)],[1,b]);g.fillRect(0,0,w,h);
   if(B.motif==='wave'||B.motif==='fish'){g.strokeStyle=a;g.globalAlpha=.85;for(let j=0;j<6;j++)for(let i=-1;i<9;i++){const R=w*.075,x=i*R*1.9+(j%2)*R*.95,y=h*.62+j*R*.62;for(let q=1;q<=3;q++){g.lineWidth=2;g.beginPath();g.arc(x,y,R*q/3,Math.PI,0);g.stroke();}}g.globalAlpha=1;}
@@ -5335,8 +5337,8 @@ function paintLid(id,w,h,dpr){const B=PREFS[id].bento,c=mkCanvas(w*dpr,h*dpr),g=
   grain(g,0,0,w,h,.18);
   // 名前の短冊
   const nm=[...B.name],bw=w*.23,bx=w*.68,bh=h*.90,by=h*.05;g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=5;g.fillStyle='#fdf9ec';g.fillRect(bx,by,bw,bh);g.restore();g.strokeStyle=a;g.lineWidth=2;g.strokeRect(bx+4,by+4,bw-8,bh-8);
-  const cols=nm.length>7?2:1;const br=cols===2?nm.indexOf('の')+1:nm.length;const parts=cols===2?[nm.slice(0,br),nm.slice(br)]:[nm];const mx=Math.max(...parts.map(p=>p.length)),fs=Math.min((bh-18)/mx/1.06,bw/(cols*1.25));g.fillStyle='#26201b';g.font=`800 ${fs}px ${F_MI}`;g.textAlign='center';g.textBaseline='middle';
-  parts.forEach((p,i)=>{const X=bx+bw/2+(cols===2?(i?-1:1)*fs*.62:0);p.forEach((ch,k)=>g.fillText(ch,X,by+bh/2+(k-(mx-1)/2)*fs*1.06));});
+  const cols=nm.length>7?2:1;const br=cols===2?nm.indexOf('の')+1:nm.length;const parts=cols===2?[nm.slice(0,br),nm.slice(br)]:[nm];const mx=Math.max(...parts.map(p=>p.length)),fs=Math.min((bh-18)/mx/1.06,bw/(cols===2?2.8:1.25));g.fillStyle='#26201b';g.font=`800 ${fs}px ${F_MI}`;g.textAlign='center';g.textBaseline='middle';
+  parts.forEach((p,i)=>{const X=bx+bw/2+(cols===2?(i?-1:1)*fs*.62:0);p.forEach((ch,k)=>vch(g,ch,X,by+bh/2+(k-(mx-1)/2)*fs*1.06,fs));});
   g.restore();g.fillStyle='#b33a2b';g.beginPath();g.arc(w*.60,h*.84,h*.075,0,7);g.fill();g.fillStyle='#fdf6e4';g.font=`800 ${h*.075}px ${F_MI}`;g.textAlign='center';g.textBaseline='middle';g.fillText('旅',w*.60,h*.843);
   g.strokeStyle='rgba(90,60,30,.4)';g.lineWidth=1.5;rr(g,1,1,w-2,h-2,10);g.stroke();return c;}
 
