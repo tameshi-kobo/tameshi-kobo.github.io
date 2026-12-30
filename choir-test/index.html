@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>合唱シミュレーション 同期再生テスト</title>
+<style>
+  :root {
+    --bg: #121620;
+    --panel: #1d2333;
+    --text: #eef2ff;
+    --muted: #9aa6c1;
+    --accent: #63a4ff;
+    --accent2: #ff8e72;
+  }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 16px;
+    line-height: 1.5;
+  }
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.25rem;
+    margin: 0 0 8px;
+  }
+  .desc {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+  .file-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .file-row:last-child { margin-bottom: 0; }
+  .file-row label {
+    font-size: 0.85rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  input[type="file"] {
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .status {
+    font-size: 0.8rem;
+    color: #7ee787;
+  }
+  .controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    background: #2e3750;
+    color: var(--text);
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  button:active { transform: scale(0.97); }
+  button.primary { background: var(--accent); color: #0c1220; }
+  button.danger { background: #ff5c77; color: #fff; }
+  button.preset {
+    flex: 1;
+    min-width: 90px;
+    background: #2a334d;
+    border: 1px solid #3f4d73;
+  }
+  button.preset.active {
+    background: var(--accent2);
+    color: #121620;
+    border-color: var(--accent2);
+  }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .slider-row {
+    margin-bottom: 12px;
+  }
+  .slider-row:last-child { margin-bottom: 0; }
+  .slider-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.88rem;
+    margin-bottom: 4px;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+  }
+  .time-bar {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.85rem;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>合唱シミュレーション 同期再生テスト</h1>
+  <div class="desc">Sunoから落とした3トラック（MP3）を選ぶと、Web Audio APIでズレなく同期再生して育成段階ごとの聞こえ方を試せます。※iPhoneで選べない場合は、Safariの「ファイル」から開いてください。</div>
+
+  <div class="card">
+    <div class="file-row">
+      <label>1. Keyboard（伴奏）</label>
+      <input type="file" id="fileKeyboard" >
+      <div class="status" id="statusKeyboard">未読み込み</div>
+    </div>
+    <div class="file-row">
+      <label>2. Lead Vocal（主旋律）</label>
+      <input type="file" id="fileLead" >
+      <div class="status" id="statusLead">未読み込み</div>
+    </div>
+    <div class="file-row">
+      <label>3. Backing Vocals（ハモリ・合唱）</label>
+      <input type="file" id="fileBacking" >
+      <div class="status" id="statusBacking">未読み込み</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="controls">
+      <button id="playBtn" class="primary" disabled>▶ 再生</button>
+      <button id="stopBtn" class="danger" disabled>■ 停止</button>
+      <button id="resetBtn" disabled>⏮ 頭出し</button>
+    </div>
+    <input type="range" id="seekBar" min="0" max="100" step="0.1" value="0" disabled>
+    <div class="time-bar">
+      <span id="curTime">0:00</span>
+      <span id="durTime">0:00</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-size:0.88rem; color:var(--muted); margin-bottom:8px;">育成段階プリセット（ワンタップでフェード切り替え）</div>
+    <div class="controls">
+      <button class="preset" data-preset="early">序盤（ソロ気味）</button>
+      <button class="preset" data-preset="mid">中盤（合ってきた）</button>
+      <button class="preset active" data-preset="final">本番（大合唱）</button>
+    </div>
+
+    <div class="slider-row">
+      <div class="slider-head"><span>Keyboard（伴奏）音量</span><span id="valKeyboard">100%</span></div>
+      <input type="range" id="volKeyboard" min="0" max="1.2" step="0.01" value="1">
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>Lead Vocal（主旋律）音量</span><span id="valLead">100%</span></div>
+      <input type="range" id="volLead" min="0" max="1.2" step="0.01" value="1">
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>Backing Vocals（ハモリ）音量</span><span id="valBacking">100%</span></div>
+      <input type="range" id="volBacking" min="0" max="1.2" step="0.01" value="1">
+    </div>
+    <div class="slider-row">
+      <div class="slider-head"><span>ホール・リバーブ（広がり）</span><span id="valReverb">25%</span></div>
+      <input type="range" id="volReverb" min="0" max="1" step="0.01" value="0.25">
+    </div>
+  </div>
+</div>
+
+<script>
+let audioCtx = null;
+const buffers = { keyboard: null, lead: null, backing: null };
+const gains = { keyboard: null, lead: null, backing: null };
+let dryGain = null;
+let wetGain = null;
+let convolver = null;
+
+let sources = [];
+let isPlaying = false;
+let startTime = 0;
+let pauseOffset = 0;
+let maxDuration = 0;
+let rafId = null;
+
+const $ = id => document.getElementById(id);
+
+function initAudio() {
+  if (audioCtx) return;
+  // iPhoneのマナーモード中でも音が出るようにする（対応している版のみ）
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  dryGain = audioCtx.createGain();
+  wetGain = audioCtx.createGain();
+  convolver = audioCtx.createConvolver();
+  convolver.buffer = createHallImpulse(audioCtx, 2.4, 2.5);
+
+  dryGain.connect(audioCtx.destination);
+  convolver.connect(wetGain);
+  wetGain.connect(audioCtx.destination);
+
+  for (const key of ['keyboard', 'lead', 'backing']) {
+    const g = audioCtx.createGain();
+    g.connect(dryGain);
+    g.connect(convolver);
+    gains[key] = g;
+  }
+  applySlidersInstant();
+}
+
+// 簡易コンサートホール風インパルス応答（外部ファイル不要）
+function createHallImpulse(ctx, seconds, decay) {
+  const rate = ctx.sampleRate;
+  const length = Math.floor(rate * seconds);
+  const impulse = ctx.createBuffer(2, length, rate);
+  for (let ch = 0; ch < 2; ch++) {
+    const data = impulse.getChannelData(ch);
+    for (let i = 0; i < length; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+    }
+  }
+  return impulse;
+}
+
+async function loadTrack(key, file, statusEl) {
+  if (!file) return;
+  initAudio();
+  statusEl.textContent = '読み込み中...';
+  try {
+    const arr = await file.arrayBuffer();
+    buffers[key] = await audioCtx.decodeAudioData(arr);
+    statusEl.textContent = `OK (${formatTime(buffers[key].duration)})`;
+    updateDuration();
+    updateButtons();
+  } catch (e) {
+    statusEl.textContent = '読み込み失敗（別のMP3を試してください）';
+  }
+}
+
+function updateDuration() {
+  maxDuration = Math.max(
+    buffers.keyboard?.duration || 0,
+    buffers.lead?.duration || 0,
+    buffers.backing?.duration || 0
+  );
+  $('seekBar').max = maxDuration || 100;
+  $('durTime').textContent = formatTime(maxDuration);
+}
+
+function updateButtons() {
+  const ready = Object.values(buffers).some(Boolean);
+  $('playBtn').disabled = !ready;
+  $('stopBtn').disabled = !ready;
+  $('resetBtn').disabled = !ready;
+  $('seekBar').disabled = !ready;
+}
+
+function formatTime(sec) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function startPlayback(offset = pauseOffset) {
+  initAudio();
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  stopSources();
+
+  const when = audioCtx.currentTime + 0.05;
+  startTime = when - offset;
+
+  for (const key of ['keyboard', 'lead', 'backing']) {
+    const buf = buffers[key];
+    if (!buf || offset >= buf.duration) continue;
+    const src = audioCtx.createBufferSource();
+    src.buffer = buf;
+    src.connect(gains[key]);
+    src.start(when, offset);
+    sources.push(src);
+  }
+
+  isPlaying = true;
+  $('playBtn').textContent = '⏸ 一時停止';
+  tick();
+}
+
+function stopSources() {
+  for (const src of sources) {
+    try { src.stop(); } catch (_) {}
+  }
+  sources = [];
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+}
+
+function pausePlayback() {
+  if (!isPlaying) return;
+  pauseOffset = Math.min(audioCtx.currentTime - startTime, maxDuration);
+  stopSources();
+  isPlaying = false;
+  $('playBtn').textContent = '▶ 再生';
+}
+
+function stopAndReset() {
+  stopSources();
+  isPlaying = false;
+  pauseOffset = 0;
+  $('playBtn').textContent = '▶ 再生';
+  $('seekBar').value = 0;
+  $('curTime').textContent = '0:00';
+}
+
+function tick() {
+  if (!isPlaying) return;
+  const cur = Math.max(0, audioCtx.currentTime - startTime);
+  if (cur >= maxDuration) {
+    stopAndReset();
+    return;
+  }
+  $('seekBar').value = cur;
+  $('curTime').textContent = formatTime(cur);
+  rafId = requestAnimationFrame(tick);
+}
+
+function applySlidersInstant() {
+  if (!audioCtx) return;
+  gains.keyboard.gain.value = parseFloat($('volKeyboard').value);
+  gains.lead.gain.value = parseFloat($('volLead').value);
+  gains.backing.gain.value = parseFloat($('volBacking').value);
+  const rv = parseFloat($('volReverb').value);
+  wetGain.gain.value = rv * 0.9;
+  dryGain.gain.value = 1 - rv * 0.25;
+}
+
+function rampTo(param, target, sec = 0.6) {
+  const now = audioCtx.currentTime;
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(param.value, now);
+  param.linearRampToValueAtTime(target, now + sec);
+}
+
+function applyPreset(name) {
+  const presets = {
+    early: { k: 1.0, l: 0.55, b: 0.0,  r: 0.05 },
+    mid:   { k: 1.0, l: 0.95, b: 0.45, r: 0.20 },
+    final: { k: 1.0, l: 1.0,  b: 1.0,  r: 0.45 }
+  };
+  const p = presets[name];
+  if (!p) return;
+
+  $('volKeyboard').value = p.k;
+  $('volLead').value = p.l;
+  $('volBacking').value = p.b;
+  $('volReverb').value = p.r;
+  updateLabels();
+
+  if (audioCtx) {
+    rampTo(gains.keyboard.gain, p.k);
+    rampTo(gains.lead.gain, p.l);
+    rampTo(gains.backing.gain, p.b);
+    rampTo(wetGain.gain, p.r * 0.9);
+    rampTo(dryGain.gain, 1 - p.r * 0.25);
+  }
+
+  document.querySelectorAll('.preset').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.preset === name);
+  });
+}
+
+function updateLabels() {
+  $('valKeyboard').textContent = Math.round($('volKeyboard').value * 100) + '%';
+  $('valLead').textContent = Math.round($('volLead').value * 100) + '%';
+  $('valBacking').textContent = Math.round($('volBacking').value * 100) + '%';
+  $('valReverb').textContent = Math.round($('volReverb').value * 100) + '%';
+}
+
+$('fileKeyboard').addEventListener('change', e => loadTrack('keyboard', e.target.files[0], $('statusKeyboard')));
+$('fileLead').addEventListener('change', e => loadTrack('lead', e.target.files[0], $('statusLead')));
+$('fileBacking').addEventListener('change', e => loadTrack('backing', e.target.files[0], $('statusBacking')));
+
+$('playBtn').addEventListener('click', () => isPlaying ? pausePlayback() : startPlayback());
+$('stopBtn').addEventListener('click', stopAndReset);
+$('resetBtn').addEventListener('click', () => {
+  pauseOffset = 0;
+  if (isPlaying) startPlayback(0);
+  else {
+    $('seekBar').value = 0;
+    $('curTime').textContent = '0:00';
+  }
+});
+
+$('seekBar').addEventListener('input', e => {
+  const t = parseFloat(e.target.value);
+  pauseOffset = t;
+  $('curTime').textContent = formatTime(t);
+  if (isPlaying) startPlayback(t);
+});
+
+['volKeyboard', 'volLead', 'volBacking', 'volReverb'].forEach(id => {
+  $(id).addEventListener('input', () => {
+    updateLabels();
+    applySlidersInstant();
+  });
+});
+
+document.querySelectorAll('.preset').forEach(btn => {
+  btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+});
+
+updateLabels();
+</script>
+</body>
+</html>
