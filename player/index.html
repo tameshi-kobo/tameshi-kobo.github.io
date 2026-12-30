@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>くり返しプレイヤー</title>
+<meta name="claude:search" content="端末の音声ファイルを選んで、くり返し再生するシンプルなMP3プレイヤーです。曲の一覧、全曲または1曲リピート、前後の曲への移動ができます。">
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--tx:#232136;--sub:#77748c;--ac:#6c4cf1;--line:#e6e3f2}
+@media (prefers-color-scheme:dark){:root{--bg:#14121f;--card:#201d30;--tx:#eeecf8;--sub:#a19db8;--ac:#9b84ff;--line:#332f49}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,system-ui,sans-serif}
+main{max-width:460px;margin:auto;padding:20px 16px 40px}
+h1{font-size:20px;margin:0 0 14px}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px;box-shadow:0 6px 20px #0000001a}
+button,.pick{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:12px;padding:12px;cursor:pointer}
+.pick{display:block;text-align:center;background:var(--ac);border:0;color:#fff;font-weight:700;margin-bottom:12px}
+#now{font-weight:700;text-align:center;min-height:1.4em;word-break:break-all}
+#seek{width:100%;margin:14px 0 2px;accent-color:var(--ac)}
+.time{display:flex;justify-content:space-between;color:var(--sub);font-size:12px}
+.ctl{display:flex;gap:8px;margin-top:10px}
+.ctl button{flex:1;font-size:20px}
+#play{flex:1.6;background:var(--ac);color:#fff;border:0}
+#mode{width:100%;margin-top:8px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
+li:last-child{border:0}
+li button{border:0;background:none;padding:12px 4px}
+li .n{flex:1;text-align:left;word-break:break-all}
+li.on .n{color:var(--ac);font-weight:700}
+#msg{color:var(--sub);font-size:13px;line-height:1.6}
+</style>
+</head>
+<body>
+<main>
+<h1>🎵 くり返しプレイヤー</h1>
+<label class="pick">＋ 曲を選ぶ<input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav" multiple hidden></label>
+<div class="card">
+  <div id="now">曲を選んでください</div>
+  <input id="seek" type="range" min="0" max="1000" value="0" aria-label="再生位置">
+  <div class="time"><span id="cur">0:00</span><span id="dur">0:00</span></div>
+  <div class="ctl"><button id="prev" aria-label="前の曲">⏮</button><button id="play" aria-label="再生・停止">▶</button><button id="next" aria-label="次の曲">⏭</button></div>
+  <button id="mode"></button>
+</div>
+<div class="card"><ul id="list"></ul></div>
+<p id="msg">選んだ曲は、このブラウザの中だけに保存されます。どこにも送信しません。</p>
+</main>
+<audio id="au" preload="auto"></audio>
+<script>
+const $=id=>document.getElementById(id),au=$('au');
+let songs=[],idx=-1,one=false,db=null;
+try{one=localStorage.getItem('one')==='1'}catch(e){}
+try{navigator.audioSession.type='playback'}catch(e){}
+const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
+const say=t=>$('msg').textContent=t;
+const toSong=r=>({id:r.id,name:r.name,url:URL.createObjectURL(new Blob([r.data],{type:r.type||'audio/mpeg'}))});
+const store=m=>db.transaction('s',m).objectStore('s');
+
+function render(){
+  const ul=$('list');ul.textContent='';
+  songs.forEach((s,i)=>{
+    const li=document.createElement('li');if(i===idx)li.className='on';
+    const n=document.createElement('button');n.className='n';n.textContent=s.name;n.onclick=()=>start(i);
+    const d=document.createElement('button');d.textContent='✕';d.setAttribute('aria-label',s.name+'を一覧から消す');d.onclick=()=>remove(i);
+    li.append(n,d);ul.append(li);
+  });
+  if(!songs.length)ul.innerHTML='<li><span class="n" style="padding:12px 4px">まだ曲がありません</span></li>';
+  $('mode').textContent=one?'🔂 1曲をくり返し中（タップで全曲へ）':'🔁 全曲をくり返し中（タップで1曲へ）';
+  au.loop=one;
+}
+function load(i){
+  idx=i;const s=songs[i];au.src=s.url;$('now').textContent=s.name;
+  if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'くり返しプレイヤー'});
+  render();
+}
+const play=()=>au.play().catch(()=>say('再生できませんでした。▶をもう一度押すか、別のファイルを試してください。'));
+function start(i){load(i);play()}
+function step(d){if(songs.length)start((idx+d+songs.length)%songs.length)}
+function remove(i){
+  const s=songs.splice(i,1)[0];URL.revokeObjectURL(s.url);
+  if(db&&s.id!=null)try{store('readwrite').delete(s.id)}catch(e){}
+  if(i===idx){au.pause();au.removeAttribute('src');au.load();idx=-1;$('now').textContent='曲を選んでください';if(songs.length)load(Math.min(i,songs.length-1))}
+  else if(i<idx)idx--;
+  render();
+}
+$('file').onchange=async e=>{
+  for(const f of e.target.files){
+    const r={name:f.name.replace(/\.[^.]+$/,''),type:f.type,data:await f.arrayBuffer()};
+    if(db)await new Promise(ok=>{try{const q=store('readwrite').add(r);q.onsuccess=()=>{r.id=q.result;ok()};q.onerror=()=>{say('保存できない曲がありました。今回は再生できます。');ok()}}catch(x){ok()}});
+    songs.push(toSong(r));
+  }
+  e.target.value='';
+  if(idx<0&&songs.length)load(0);else render();
+};
+$('play').onclick=()=>{if(!songs.length)return;if(idx<0)load(0);au.paused?play():au.pause()};
+$('prev').onclick=()=>step(-1);
+$('next').onclick=()=>step(1);
+$('mode').onclick=()=>{one=!one;try{localStorage.setItem('one',one?'1':'0')}catch(e){}render()};
+au.onended=()=>step(1);
+au.onplay=()=>$('play').textContent='⏸';
+au.onpause=()=>$('play').textContent='▶';
+au.ontimeupdate=()=>{$('cur').textContent=fmt(au.currentTime);$('seek').value=au.duration?au.currentTime/au.duration*1000:0};
+au.onloadedmetadata=()=>$('dur').textContent=fmt(au.duration);
+$('seek').oninput=e=>{if(au.duration)au.currentTime=e.target.value/1000*au.duration};
+if('mediaSession' in navigator){
+  const h={play,pause:()=>au.pause(),previoustrack:()=>step(-1),nexttrack:()=>step(1)};
+  for(const k in h)try{navigator.mediaSession.setActionHandler(k,h[k])}catch(e){}
+}
+render();
+try{
+  const q=indexedDB.open('kurikaeshi',1);
+  q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id',autoIncrement:true});
+  q.onsuccess=()=>{db=q.result;const g=store('readonly').getAll();g.onsuccess=()=>{songs=g.result.map(toSong).concat(songs);if(idx<0&&songs.length)load(0);else render()}};
+}catch(e){}
+</script>
+</body>
+</html>
