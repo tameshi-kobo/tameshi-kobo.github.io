@@ -486,11 +486,12 @@ function memo(dt){let hit=null;if(st.memo&&started&&!syncing)for(const[a,b,n]of 
  const r=Math.min(devicePixelRatio||1,2),w=mc.clientWidth,W2=Math.round(w*r);if(!W2)return;if(mc.width!=W2){mc.width=W2;mc.height=Math.round(W2*.75)}const k=W2/400;M.setTransform(k,0,0,k,0,0);M.globalCompositeOperation='source-over';M.globalAlpha=1;M.clearRect(0,0,400,300);SC[mCur.n](mCur.u,mCur.l);
  M.globalAlpha=1;M.globalCompositeOperation='destination-in';M.save();M.translate(200,150);M.scale(1,.75);D.e(0,0,290,290,(()=>{const g=M.createRadialGradient(0,0,0,0,0,200);g.addColorStop(0,'#000');g.addColorStop(.74,'#000');g.addColorStop(.88,'rgba(0,0,0,.62)');g.addColorStop(1,'rgba(0,0,0,0)');return g})());M.restore();M.globalCompositeOperation='source-over';
  const a=mA*mA*(3-2*mA);mc.style.opacity=(a*.96).toFixed(3);mc.style.transform=`translateY(${((1-a)*18+Math.sin(clock*.9)*4).toFixed(1)}px) scale(${(.94+a*.06).toFixed(3)})`}
-/* ===== 歌詞（秒は推定。設定の「歌詞のタイミングを合わせる」で直せる） ===== */
+/* ===== 歌詞（LYの秒は景色側の節目、TMが実際の歌い出し） ===== */
+const TM=[15.4,21.7,28,33.7,40.1,46.4,52.6,59.2,65.3,71.6,93.6,100,105.8,111.6,119.3,124.6,131.9,138.5,144.5,150.3,153.9,163.1,169.8,175.8,182.3,188.8,195.3,201.4,207.7,215.1,217.7];
 const LY=[[18.2,'古い柱の そばの席で'],[23,'ランプがやさしく ゆれてた午後'],[27.8,'はじめて話した 君のことを'],[32.8,'変わった人だと 思ったんだ'],[37,'あとで聞いたら 君のほうも'],[41.2,'同じことを 思ってた'],[47.2,'変わった人よ 元気でいるかい'],[52.4,'僕は南の町で 風に吹かれてる'],[58.8,'遠く離れて 思い出すたび'],[64.4,'ひとりで少し 笑ってしまうよ'],[95.6,'ラムを一気に ぜんぶ焼いて'],[100,'煙の向こうで 目と目が合って'],[104,'それ焼けた ほら食べろ'],[107.4,'迷うひまなど ありゃしない'],[111.1,'一気に食べた あの いきおいは'],[114.5,'今でも僕の 語り草'],[119.5,'息を切らして 登った山道'],[125.3,'笑う声だけ 先を行く'],[131.4,'てっぺんで見た 空の広さは'],[137.8,'言葉にしたら こぼれそうで'],[143.6,'黙って並んで 風を聞いた'],[164.2,'忘れっぽい君のことだから'],[169.2,'スマートウォッチも 二回なくした'],[174.8,'どうせ僕のことも'],[181,'忘れてるんだろう なんてね'],[187.8,'変わった人よ また登ろう'],[193.4,'忘れていたって 会いに行くから'],[199,'変わった君と 出会えたことは'],[204.2,'僕がずっと 覚えてる'],[211.2,'また会おう'],[217,'時計はなくさず おいでよね']];
 const KEY='kawatta-hito-yo',store={get(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}},set(o){try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}};
 const st=Object.assign({lyric:true,memo:true,car:true,bg:false,mute:false,vol:1,pos:0,lap:1,lt:null},store.get());const save=()=>store.set(st);
-let times=(st.lt&&st.lt.length==LY.length)?st.lt:LY.map(l=>l[0]);
+let times=(st.lt&&st.lt.length==LY.length)?st.lt:TM.slice();
 /* 曲の再生：ふつうの再生がだめなら、別の方式（Web Audio）に自動で切り替える */
 const say=x=>{$('msg').textContent=x};
 // 歌詞の時間を直したら、景色の進み方も同じ節目に合わせる
@@ -529,7 +530,7 @@ const sheet=(id,on)=>{$(id).hidden=!on};document.querySelectorAll('.sheet').forE
 const mmss=x=>(x/60|0)+':'+String(x%60|0).padStart(2,'0'),plIdx=x=>{let i=PLACES.length-1;while(PLACES[i].t>x)i--;return i};
 $('spots').onclick=()=>{const c=plIdx(toS(t));$('list').innerHTML='';PLACES.forEach((p,i)=>{const b=document.createElement('button');b.className='li'+(i==c?' cur':'');b.innerHTML='<span></span><span></span>';b.children[0].textContent=p.n;b.children[1].textContent=mmss(toT(p.t));b.onclick=()=>{sheet('sSpots',false);jump(toT(p.t)+.02,()=>{if(!want)play()})};$('list').append(b)});sheet('sSpots',true)};
 const OPT=[['歌詞を表示','lyric'],['思い出の絵を表示','memo'],['車内を表示','car'],['曲の音','mute',1],['画面を閉じても曲を流す','bg']];
-const opts=()=>{$('opts').innerHTML='';for(const[n,k,inv]of OPT){const b=document.createElement('button');b.className='li';b.innerHTML='<span></span><span></span>';b.children[0].textContent=n;b.children[1].textContent=(inv?!st[k]:st[k])?'オン':'オフ';b.onclick=()=>{st[k]=!st[k];au.muted=st.mute;save();ui();opts()};$('opts').append(b)}if(st.lt){const b=document.createElement('button');b.className='li';b.innerHTML='<span>歌詞のタイミングを元に戻す</span><span></span>';b.onclick=()=>{st.lt=null;times=LY.map(l=>l[0]);save();opts()};$('opts').append(b)}};
+const opts=()=>{$('opts').innerHTML='';for(const[n,k,inv]of OPT){const b=document.createElement('button');b.className='li';b.innerHTML='<span></span><span></span>';b.children[0].textContent=n;b.children[1].textContent=(inv?!st[k]:st[k])?'オン':'オフ';b.onclick=()=>{st[k]=!st[k];au.muted=st.mute;save();ui();opts()};$('opts').append(b)}if(st.lt){const b=document.createElement('button');b.className='li';b.innerHTML='<span>歌詞のタイミングを元に戻す</span><span></span>';b.onclick=()=>{st.lt=null;times=TM.slice();save();opts()};$('opts').append(b)}};
 $('opt').onclick=()=>{opts();sheet('sOpt',true)};
 if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1))$('volRow').hidden=true;
 $('vol').value=st.vol;$('vol').oninput=e=>{st.vol=+e.target.value;au.volume=st.vol;save()};
