@@ -450,7 +450,8 @@ const PREFS = {
   },
   wakayama: {
     name:'和歌山県', short:'和歌山', kana:'わかやま', open:true, day:3, pos:[135.35,34.00], hue:'#e08a2c',
-    length:5800, station:3520, sunShift:-46,
+    length:5800, station:3520, sunShift:-46, sunHole:{id:'engetsu',at:[-4,9.3],w:[2440,2580,2710,2960]}, slow:[[2405,2700,11]], bare:[2555,2775],
+    msgs:[[2450,'夕日が、島のほうへ']],
     time:[[0,11.6],[1200,14.4],[2100,16.7],[2460,18.05],[2600,18.50],[2760,18.62],[3000,18.8],[3520,19.7],[3800,20.4],[5800,23.6]],
     ridge:[.10,.40], skyline:0,
     curves:[[300,320,-1500],[820,300,1500],[1500,320,-1600],[1960,300,1600],[2860,300,1600],[4100,520,2600],[4760,520,-2600]],
@@ -467,7 +468,7 @@ const PREFS = {
     events:[{type:'birds',at:780,x:-26},{type:'oncoming',at:1850},{type:'birds',at:2330,x:-24},{type:'crossing',at:3290}],
     landmarks:[
       {id:'nachi',    name:'那智の滝', note:'落差133m、一段の滝では日本一', at:1480, x:152, yaw:.62, show:560, photo:275, gaze:.36, clear:128, from:420},
-      {id:'engetsu',  name:'円月島',   note:'丸い穴の向こうに、夕日',       at:2840, x:-142, yaw:-.50, show:620, photo:262, gaze:.36},
+      {id:'engetsu',  name:'円月島',   note:'丸い穴の向こうに、夕日',       at:2840, x:-142, yaw:-.50, show:620, photo:222, gaze:.52},
       {id:'hoshiumi', name:'星の海',   note:'線路は、海の上へつづく',       at:5800, x:0, show:1930, photo:500, gaze:0}],
     quizzes:[
       {mark:'nachi', q:'さっき右の窓に見えた、落差133メートルの大きな滝は？',
@@ -4632,6 +4633,8 @@ class World{
       if(S===D.start)put('borderSign',-4.3,.62,S+15);else{put('stationSign',-3.9,1.05,S+15);put('stationSign',-4.0,1.05,S-120);put('stationSign',7.9,1.05,S-60,0);}put('stopSign',-2.9,1.05,S+3.4);put('signal',-3.6,.2,S+34);gl(-3.6,3.95,S+33.75,.62,[.10,1,.55],1);
       for(let i=0;i<15;i++){const L=r()<.6,s=S-134+r()*130;put('person',L?-2.9-r()*3:6.9+r()*2.6,1.05,s,(L?-1:1)*(1.1+(r()-.5)*1.4),.94+r()*.1,undefined,undefined,pick(CLOTH));}
       for(let i=0;i<5;i++){const s=S-110+i*22;put('bench',-5.7,1.05,s,3.14159,1,1,1,[.12,.35,.45]);put('bench',9.6,1.05,s+9,0,1,1,1,[.6,.25,.08]);}put('vend',-5.9,1.05,S-32,0,1,1,1,[.75,.75,.74]);put('vend',-5.9,1.05,S-30.7,0,1,1,1,[.6,.07,.05]);gl(-5.4,2.3,S-31.3,1.6,[.8,.9,1]);}
+    // 眺めの前だけ、海がわの街灯と松をどける
+    if(D.bare){const[p,q]=D.bare,hid=(x,s)=>x<-6&&x>-40&&s>p&&s<q;for(const k of['lamp','pine','tree','boat'])if(I[k])I[k]=I[k].filter(e=>!hid(e[0],e[2]));for(let i=glow.length-12;i>=0;i-=12)if(hid(glow[i],glow[i+2]))glow.splice(i,12);}
     // 県境の標識
     {let s=60;while(s<len&&(inTun(s,30)||D.scenes[this.scene(c,s)].rail))s+=10;if(!D.start)put('borderSign',-5.0,-.65,s+24,-.18);}
     // できごと
@@ -5337,7 +5340,7 @@ function paintLid(id,w,h,dpr){const B=PREFS[id].bento,c=mkCanvas(w*dpr,h*dpr),g=
   grain(g,0,0,w,h,.18);
   // 名前の短冊
   const nm=[...B.name],bw=w*.23,bx=w*.68,bh=h*.90,by=h*.05;g.save();g.shadowColor='rgba(0,0,0,.25)';g.shadowBlur=5;g.fillStyle='#fdf9ec';g.fillRect(bx,by,bw,bh);g.restore();g.strokeStyle=a;g.lineWidth=2;g.strokeRect(bx+4,by+4,bw-8,bh-8);
-  const cols=nm.length>7?2:1;const br=cols===2?nm.indexOf('の')+1:nm.length;const parts=cols===2?[nm.slice(0,br),nm.slice(br)]:[nm];const mx=Math.max(...parts.map(p=>p.length)),fs=Math.min((bh-18)/mx/1.06,bw/(cols===2?2.8:1.25));g.fillStyle='#26201b';g.font=`800 ${fs}px ${F_MI}`;g.textAlign='center';g.textBaseline='middle';
+  const cols=nm.length>7?2:1;const br=cols===2?nm.lastIndexOf('の')+1:nm.length;const parts=cols===2?[nm.slice(0,br),nm.slice(br)]:[nm];const mx=Math.max(...parts.map(p=>p.length)),fs=Math.min((bh-18)/mx/1.06,bw/(cols===2?2.8:1.25));g.fillStyle='#26201b';g.font=`800 ${fs}px ${F_MI}`;g.textAlign='center';g.textBaseline='middle';
   parts.forEach((p,i)=>{const X=bx+bw/2+(cols===2?(i?-1:1)*fs*.62:0);p.forEach((ch,k)=>vch(g,ch,X,by+bh/2+(k-(mx-1)/2)*fs*1.06,fs));});
   g.restore();g.fillStyle='#b33a2b';g.beginPath();g.arc(w*.60,h*.84,h*.075,0,7);g.fill();g.fillStyle='#fdf6e4';g.font=`800 ${h*.075}px ${F_MI}`;g.textAlign='center';g.textBaseline='middle';g.fillText('旅',w*.60,h*.843);
   g.strokeStyle='rgba(90,60,30,.4)';g.lineWidth=1.5;rr(g,1,1,w-2,h-2,10);g.stroke();return c;}
@@ -5784,6 +5787,9 @@ function allFar(g){const o=[];const p0=W.pose(g),c=Math.cos(p0[2]),s=Math.sin(p0
 /* ---- 描画の準備 ---- */
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a);return a.map(v=>v/l);};
 let env=null;
+/* 円月島：夕日が、島の丸い穴にちょうど入って見えるように、太陽の向きを穴に合わせる。w=[合わせはじめ,ぴったり,離れはじめ,元どおり] */
+function sunInHole(q,g,C,S,sun,gd){const w=fourP(q.w,G.s);if(w<=0)return;let t;if(G.s<=q.w[2]){const f=allFar(g).find(f=>f.l.id===q.id);if(!f)return;const a=Math.cos(f.yaw),b=Math.sin(f.yaw);t=norm([f.x+q.at[0]*f.sc*a+.42,f.y+q.at[1]*f.sc-2.95,f.z-q.at[0]*f.sc*b]);G.hole=[t[0]*C+t[2]*S,t[1],-t[0]*S+t[2]*C];}else{const h=G.hole;if(!h)return;t=[h[0]*C-h[2]*S,h[1]-.00012*(G.s-q.w[2]),h[0]*S+h[2]*C];}
+  const m=norm(sun.map((v,i)=>lerp(v,t[i],w)));for(let i=0;i<3;i++)sun[i]=m[i];const k=norm([m[0],.0105,m[2]]);for(let i=0;i<3;i++)gd[i]=k[i];}
 function draw(){
   const c=chunk(),D=c.data,g=c.g0+G.s,p0=W.pose(g),C=Math.cos(p0[2]),S=Math.sin(p0[2]),t=G.time;const path=new Float32Array(PN*4);
   for(let i=0;i<PN;i++){const p=W.pose(g+P0+i*PL),X=p[0]-p0[0],Z=p[1]-p0[1];path.set([X*C-Z*S,0,X*S+Z*C,p[2]-p0[2]],i*4);}
@@ -5793,7 +5799,7 @@ function draw(){
   const n=.4,f=14000,A=(f+n)/(f-n),B=-2*f*n/(f-n);const rows=[[...rx.map(v=>v/L.tx),0],[...ry.map((v,i)=>v/L.ty+fw[i]*L.sh),0],[...fw.map(v=>v*A),B],[...fw,0]];rows.forEach((r,i)=>{r[3]=(i===2?B:0)-(i===2?A*dot(fw,cam):r[0]*cam[0]+r[1]*cam[1]+r[2]*cam[2]);});
   const VP=new Float32Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++)VP[j*4+i]=rows[i][j];
   // 空と光
-  const h=hourAt(D,G.s)%24,k=skyAt(h);const day=h>4.75&&h<18.9,dw=h<12,sf=steps(D.sunShift,G.s);const mn=!day&&!dw;const sd=dirOf(mn?-34+(D.moonShift||0):h>18.6&&day?14+sf:k.az+sf,mn?lerp(-1.5,k.el,smooth(18.9,19.75,h)):h>18.6&&day?lerp(.8,-2.6,smooth(18.6,18.84,h)):Math.max(k.el,.6)),rot=v=>[v[0]*C-v[2]*S,v[1],v[0]*S+v[2]*C];const sun=rot(day||mn?sd:dirOf(-34,30)),gd=rot(day?sd:dirOf((dw?-62:14)+sf,.6));const si=day?k.si*smooth(18.9,18.5,h)*smooth(4.75,5.15,h):.55*(dw?smooth(4.75,4.0,h):smooth(18.9,20,h))*(1-.45*G.mw);const sc=(day?k.sun:hexL('#9fb8f0')).map(v=>v*si);
+  const h=hourAt(D,G.s)%24,k=skyAt(h);const day=h>4.75&&h<18.9,dw=h<12,sf=steps(D.sunShift,G.s);const mn=!day&&!dw;const sd=dirOf(mn?-34+(D.moonShift||0):h>18.6&&day?14+sf:k.az+sf,mn?lerp(-1.5,k.el,smooth(18.9,19.75,h)):h>18.6&&day?lerp(.8,-2.6,smooth(18.6,18.84,h)):Math.max(k.el,.6)),rot=v=>[v[0]*C-v[2]*S,v[1],v[0]*S+v[2]*C];const sun=rot(day||mn?sd:dirOf(-34,30)),gd=rot(day?sd:dirOf((dw?-62:14)+sf,.6));if(D.sunHole&&day)sunInHole(D.sunHole,g,C,S,sun,gd);const si=day?k.si*smooth(18.9,18.5,h)*smooth(4.75,5.15,h):.55*(dw?smooth(4.75,4.0,h):smooth(18.9,20,h))*(1-.45*G.mw);const sc=(day?k.sun:hexL('#9fb8f0')).map(v=>v*si);
   const R=norm(cross([0,1,0],sun)),U=cross(sun,R),ct=[0,0,66],hs=84,dr=320;const SM=new Float32Array(16),sr2=[[...R.map(v=>v/hs),-dot(R,ct)/hs],[...U.map(v=>v/hs),-dot(U,ct)/hs],[...sun.map(v=>-v/dr),dot(sun,ct)/dr],[0,0,0,1]];for(let i=0;i<4;i++)for(let j=0;j<4;j++)SM[j*4+i]=sr2[i][j];
   // 影の地図は2コマに1回だけ描きなおし、間のコマは、前の地図を今の位置に合わせて使う
   const os=draw.sh,mv=os?Math.hypot(p0[0]-os.x,p0[1]-os.z):1e9,newSh=!os||os.n>=1||mv>6||os.w!==W.chunks[0]||W.on.some(q=>q.state===1);
