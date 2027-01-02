@@ -30,6 +30,11 @@ li .mv{min-width:36px;color:var(--ac)}
 li button:disabled{opacity:.25;cursor:default}
 li .n{flex:1;text-align:left;word-break:break-all}
 li.on .n{color:var(--ac);font-weight:700}
+[hidden]{display:none!important}
+select,#name{font:inherit;font-size:16px;width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--tx)}
+.row{display:flex;gap:8px;margin-top:8px}
+.row button{flex:1;padding:9px 4px;font-size:14px}
+#picks label{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--line);word-break:break-all}
 #msg{color:var(--sub);font-size:13px;line-height:1.6}
 </style>
 </head>
@@ -44,13 +49,23 @@ li.on .n{color:var(--ac);font-weight:700}
   <div class="ctl"><button id="prev" aria-label="前の曲">⏮</button><button id="play" aria-label="再生・停止">▶</button><button id="next" aria-label="次の曲">⏭</button></div>
   <button id="mode"></button>
 </div>
-<div class="card"><ul id="list"></ul></div>
+<div class="card">
+  <select id="lists" aria-label="再生リスト"></select>
+  <div class="row"><button id="new">＋ 新規</button><button id="edit">曲を選び直す</button><button id="del">リストを削除</button></div>
+  <div id="editor" hidden>
+    <div class="row"><input id="name" placeholder="リスト名（例：卒業式）" maxlength="30"></div>
+    <div id="picks"></div>
+    <div class="row"><button id="save">保存</button><button id="cancel">やめる</button></div>
+  </div>
+  <ul id="list"></ul>
+</div>
 <p id="msg">選んだ曲は、このブラウザの中だけに保存されます。どこにも送信しません。</p>
 </main>
 <audio id="au" preload="auto"></audio>
 <script>
 const $=id=>document.getElementById(id),au=$('au');
-let songs=[],idx=-1,one=false,db=null;
+let songs=[],nowSong=null,one=false,db=null,lists=[],cur=-1,editing=null,temp=0;
+try{lists=JSON.parse(localStorage.getItem('lists'))||[];cur=+(localStorage.getItem('cur')??-1);if(!lists[cur])cur=-1}catch(e){lists=[];cur=-1}
 try{one=localStorage.getItem('one')==='1'}catch(e){}
 try{navigator.audioSession.type='playback'}catch(e){}
 const fmt=s=>isFinite(s)?Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'):'0:00';
@@ -58,27 +73,43 @@ const say=t=>$('msg').textContent=t;
 const toSong=r=>({id:r.id,name:r.name,url:URL.createObjectURL(new Blob([r.data],{type:r.type||'audio/mpeg'}))});
 const store=m=>db.transaction('s',m).objectStore('s');
 
+function saveLists(){try{localStorage.setItem('lists',JSON.stringify(lists));localStorage.setItem('cur',cur)}catch(e){say('リストを保存できませんでした。')}}
+const view=()=>cur<0?songs:lists[cur].ids.map(id=>songs.find(s=>s.id===id)).filter(Boolean);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 function render(){
-  const ul=$('list');ul.textContent='';
-  songs.forEach((s,i)=>{
-    const li=document.createElement('li');if(i===idx)li.className='on';
-    const n=document.createElement('button');n.className='n';n.textContent=s.name;n.onclick=()=>start(i);
-    const d=document.createElement('button');d.textContent='✕';d.setAttribute('aria-label',s.name+'を一覧から消す');d.onclick=()=>remove(i);
-    const mv=(t,to,label)=>{const b=document.createElement('button');b.className='mv';b.textContent=t;b.disabled=to<0||to>=songs.length;b.setAttribute('aria-label',s.name+label);b.onclick=()=>move(i,to);return b};
+  const sel=$('lists');sel.textContent='';
+  sel.add(new Option('すべての曲（'+songs.length+'曲）',-1));
+  lists.forEach((l,i)=>sel.add(new Option(l.name+'（'+l.ids.filter(id=>songs.some(s=>s.id===id)).length+'曲）',i)));
+  sel.value=cur;
+  $('edit').hidden=$('del').hidden=cur<0;
+  const ul=$('list'),q=view();ul.textContent='';ul.hidden=!!editing;
+  q.forEach((s,i)=>{
+    const li=el('li',null,s===nowSong?'on':'');
+    const n=el('button',s.name,'n');n.onclick=()=>start(s);
+    const mv=(t,to,label)=>{const b=el('button',t,'mv');b.disabled=to<0||to>=q.length;b.setAttribute('aria-label',s.name+label);b.onclick=()=>move(i,to);return b};
+    const d=el('button','✕');d.setAttribute('aria-label',s.name+(cur<0?'を削除':'をリストから外す'));d.onclick=()=>remove(s);
     li.append(n,mv('▲',i-1,'を上へ'),mv('▼',i+1,'を下へ'),d);ul.append(li);
   });
-  if(!songs.length)ul.innerHTML='<li><span class="n" style="padding:12px 4px">まだ曲がありません</span></li>';
-  $('mode').textContent=one?'🔂 1曲をくり返し中（タップで全曲へ）':'🔁 全曲をくり返し中（タップで1曲へ）';
+  if(!q.length)ul.innerHTML='<li><span class="n" style="padding:12px 4px">まだ曲がありません</span></li>';
+  $('mode').textContent=one?'🔂 1曲をくり返し中（タップで全曲へ）':'🔁 リストをくり返し中（タップで1曲へ）';
   au.loop=one;
 }
-function load(i){
-  idx=i;const s=songs[i];au.src=s.url;$('now').textContent=s.name;
+function openEditor(i){
+  editing={i};const l=lists[i];$('name').value=l?l.name:'';
+  const box=$('picks');box.textContent='';
+  songs.forEach(s=>{const lb=el('label'),c=el('input');c.type='checkbox';c.value=s.id;c.checked=!!l&&l.ids.includes(s.id);lb.append(c,el('span',s.name));box.append(lb)});
+  if(!songs.length)box.append(el('p','先に「＋ 曲を選ぶ」で曲を入れてください。'));
+  $('editor').hidden=false;render();
+}
+function closeEditor(){editing=null;$('editor').hidden=true;render()}
+function load(s){
+  nowSong=s;au.src=s.url;$('now').textContent=s.name;
   if('mediaSession' in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:'くり返しプレイヤー'});
   render();
 }
 const play=()=>au.play().catch(()=>say('再生できませんでした。▶をもう一度押すか、別のファイルを試してください。'));
-function start(i){load(i);play()}
-function step(d){if(songs.length)start((idx+d+songs.length)%songs.length)}
+function start(s){load(s);play()}
+function step(d){const q=view();if(!q.length)return;const i=q.indexOf(nowSong);start(q[i<0?0:(i+d+q.length)%q.length])}
 function saveOrder(){try{localStorage.setItem('order',JSON.stringify(songs.map(s=>s.id)))}catch(e){}}
 function sortSaved(list){
   let o=[];try{o=JSON.parse(localStorage.getItem('order'))||[]}catch(e){}
@@ -86,27 +117,44 @@ function sortSaved(list){
   return list.sort((a,b)=>at(a)-at(b));
 }
 function move(i,j){
-  [songs[i],songs[j]]=[songs[j],songs[i]];
-  if(idx===i)idx=j;else if(idx===j)idx=i;
-  saveOrder();render();
+  const a=cur<0?songs:view().map(s=>s.id);
+  [a[i],a[j]]=[a[j],a[i]];
+  if(cur<0)saveOrder();else{lists[cur].ids=a;saveLists()}
+  render();
 }
-function remove(i){
-  const s=songs.splice(i,1)[0];URL.revokeObjectURL(s.url);
-  if(db&&s.id!=null)try{store('readwrite').delete(s.id)}catch(e){}
-  if(i===idx){au.pause();au.removeAttribute('src');au.load();idx=-1;$('now').textContent='曲を選んでください';if(songs.length)load(Math.min(i,songs.length-1))}
-  else if(i<idx)idx--;
+function remove(s){
+  if(cur>=0){lists[cur].ids=lists[cur].ids.filter(id=>id!==s.id);saveLists();render();return}
+  if(!confirm('「'+s.name+'」を削除しますか？すべてのリストから消えます。'))return;
+  songs.splice(songs.indexOf(s),1);URL.revokeObjectURL(s.url);
+  lists.forEach(l=>l.ids=l.ids.filter(id=>id!==s.id));saveLists();
+  if(db&&s.id>0)try{store('readwrite').delete(s.id)}catch(e){}
+  if(s===nowSong){au.pause();au.removeAttribute('src');au.load();nowSong=null;$('now').textContent='曲を選んでください'}
   render();
 }
 $('file').onchange=async e=>{
   for(const f of e.target.files){
     const r={name:f.name.replace(/\.[^.]+$/,''),type:f.type,data:await f.arrayBuffer()};
     if(db)await new Promise(ok=>{try{const q=store('readwrite').add(r);q.onsuccess=()=>{r.id=q.result;ok()};q.onerror=()=>{say('保存できない曲がありました。今回は再生できます。');ok()}}catch(x){ok()}});
+    if(r.id==null)r.id=--temp;
     songs.push(toSong(r));
+    if(cur>=0)lists[cur].ids.push(r.id);
   }
+  saveLists();if(editing)openEditor(editing.i);
   e.target.value='';
-  if(idx<0&&songs.length)load(0);else render();
+  if(!nowSong&&view().length)load(view()[0]);else render();
 };
-$('play').onclick=()=>{if(!songs.length)return;if(idx<0)load(0);au.paused?play():au.pause()};
+$('play').onclick=()=>{if(!nowSong){if(!view().length)return;load(view()[0])}au.paused?play():au.pause()};
+$('lists').onchange=e=>{cur=+e.target.value;saveLists();closeEditor();if(au.paused&&view().length&&!view().includes(nowSong))load(view()[0])};
+$('new').onclick=()=>openEditor(lists.length);
+$('edit').onclick=()=>openEditor(cur);
+$('cancel').onclick=closeEditor;
+$('save').onclick=()=>{
+  const i=editing.i,old=lists[i]?lists[i].ids:[];
+  const on=[...$('picks').querySelectorAll('input:checked')].map(c=>+c.value);
+  lists[i]={name:$('name').value.trim()||'リスト'+(i+1),ids:old.filter(id=>on.includes(id)).concat(on.filter(id=>!old.includes(id)))};
+  cur=i;saveLists();closeEditor();
+};
+$('del').onclick=()=>{if(cur<0||!confirm('リスト「'+lists[cur].name+'」を削除しますか？曲は消えません。'))return;lists.splice(cur,1);cur=-1;saveLists();closeEditor()};
 $('prev').onclick=()=>step(-1);
 $('next').onclick=()=>step(1);
 $('mode').onclick=()=>{one=!one;try{localStorage.setItem('one',one?'1':'0')}catch(e){}render()};
@@ -124,7 +172,7 @@ render();
 try{
   const q=indexedDB.open('kurikaeshi',1);
   q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id',autoIncrement:true});
-  q.onsuccess=()=>{db=q.result;const g=store('readonly').getAll();g.onsuccess=()=>{songs=sortSaved(g.result.map(toSong)).concat(songs);if(idx<0&&songs.length)load(0);else render()}};
+  q.onsuccess=()=>{db=q.result;const g=store('readonly').getAll();g.onsuccess=()=>{songs=sortSaved(g.result.map(toSong)).concat(songs);if(!nowSong&&view().length)load(view()[0]);else render()}};
 }catch(e){}
 </script>
 </body>
