@@ -58,6 +58,8 @@ select,#name{font:inherit;font-size:16px;width:100%;padding:10px;border:1px soli
     <div class="row"><button id="save">保存</button><button id="cancel">やめる</button></div>
   </div>
   <ul id="list"></ul>
+  <div class="row"><button id="out">リストを書き出す</button><button id="in">リストを読み込む</button></div>
+  <input id="inFile" type="file" accept=".txt,.json,text/plain,application/json" hidden>
 </div>
 <p id="msg">選んだ曲は、このブラウザの中だけに保存されます。どこにも送信しません。</p>
 </main>
@@ -153,6 +155,32 @@ $('save').onclick=()=>{
   const on=[...$('picks').querySelectorAll('input:checked')].map(c=>+c.value);
   lists[i]={name:$('name').value.trim()||'リスト'+(i+1),ids:old.filter(id=>on.includes(id)).concat(on.filter(id=>!old.includes(id)))};
   cur=i;saveLists();closeEditor();
+};
+$('out').onclick=async()=>{
+  const title=id=>(songs.find(s=>s.id===id)||{}).name;
+  const text=JSON.stringify({app:'kurikaeshi',all:songs.map(s=>s.name),lists:lists.map(l=>({name:l.name,songs:l.ids.map(title).filter(Boolean)}))},null,1);
+  const f=new File([text],'kurikaeshi-list.txt',{type:'text/plain'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=el('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+};
+$('in').onclick=()=>$('inFile').click();
+$('inFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;
+  try{d=JSON.parse(await f.text());const names=a=>Array.isArray(a)&&a.every(n=>typeof n==='string');
+    if(d.app!=='kurikaeshi'||!names(d.all)||!d.lists.every(l=>typeof l.name==='string'&&names(l.songs)))throw 0;
+  }catch(x){alert('このプレイヤーで書き出したファイルではないようです。');return}
+  const same=lists.filter(l=>d.lists.some(n=>n.name===l.name));
+  if(same.length&&!confirm('同じ名前のリスト（'+same.map(l=>l.name).join('、')+'）は上書きします。よいですか？'))return;
+  const missing=new Set();
+  const ids=a=>{const used=new Set();return a.map(n=>{const s=songs.find(s=>s.name===n&&!used.has(s.id));if(!s){missing.add(n);return null}used.add(s.id);return s.id}).filter(id=>id!=null)};
+  const order=ids(d.all),at=s=>{const p=order.indexOf(s.id);return p<0?order.length:p};
+  songs.sort((a,b)=>at(a)-at(b));saveOrder();
+  d.lists.forEach(n=>{const l={name:n.name,ids:ids(n.songs)},i=lists.findIndex(o=>o.name===n.name);if(i<0)lists.push(l);else lists[i]=l});
+  saveLists();closeEditor();
+  alert('リストを'+d.lists.length+'件読み込みました。'+(missing.size?'\n次の曲が見つかりません。「＋ 曲を選ぶ」で入れてから、もう一度読み込んでください。\n'+[...missing].join('\n'):''));
 };
 $('del').onclick=()=>{if(cur<0||!confirm('リスト「'+lists[cur].name+'」を削除しますか？曲は消えません。'))return;lists.splice(cur,1);cur=-1;saveLists();closeEditor()};
 $('prev').onclick=()=>step(-1);
