@@ -26,6 +26,8 @@ ul{list-style:none;margin:0;padding:0}
 li{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--line)}
 li:last-child{border:0}
 li button{border:0;background:none;padding:12px 4px}
+li .mv{min-width:36px;color:var(--ac)}
+li button:disabled{opacity:.25;cursor:default}
 li .n{flex:1;text-align:left;word-break:break-all}
 li.on .n{color:var(--ac);font-weight:700}
 #msg{color:var(--sub);font-size:13px;line-height:1.6}
@@ -62,7 +64,8 @@ function render(){
     const li=document.createElement('li');if(i===idx)li.className='on';
     const n=document.createElement('button');n.className='n';n.textContent=s.name;n.onclick=()=>start(i);
     const d=document.createElement('button');d.textContent='✕';d.setAttribute('aria-label',s.name+'を一覧から消す');d.onclick=()=>remove(i);
-    li.append(n,d);ul.append(li);
+    const mv=(t,to,label)=>{const b=document.createElement('button');b.className='mv';b.textContent=t;b.disabled=to<0||to>=songs.length;b.setAttribute('aria-label',s.name+label);b.onclick=()=>move(i,to);return b};
+    li.append(n,mv('▲',i-1,'を上へ'),mv('▼',i+1,'を下へ'),d);ul.append(li);
   });
   if(!songs.length)ul.innerHTML='<li><span class="n" style="padding:12px 4px">まだ曲がありません</span></li>';
   $('mode').textContent=one?'🔂 1曲をくり返し中（タップで全曲へ）':'🔁 全曲をくり返し中（タップで1曲へ）';
@@ -76,6 +79,17 @@ function load(i){
 const play=()=>au.play().catch(()=>say('再生できませんでした。▶をもう一度押すか、別のファイルを試してください。'));
 function start(i){load(i);play()}
 function step(d){if(songs.length)start((idx+d+songs.length)%songs.length)}
+function saveOrder(){try{localStorage.setItem('order',JSON.stringify(songs.map(s=>s.id)))}catch(e){}}
+function sortSaved(list){
+  let o=[];try{o=JSON.parse(localStorage.getItem('order'))||[]}catch(e){}
+  const at=s=>{const p=o.indexOf(s.id);return p<0?o.length:p};
+  return list.sort((a,b)=>at(a)-at(b));
+}
+function move(i,j){
+  [songs[i],songs[j]]=[songs[j],songs[i]];
+  if(idx===i)idx=j;else if(idx===j)idx=i;
+  saveOrder();render();
+}
 function remove(i){
   const s=songs.splice(i,1)[0];URL.revokeObjectURL(s.url);
   if(db&&s.id!=null)try{store('readwrite').delete(s.id)}catch(e){}
@@ -110,7 +124,7 @@ render();
 try{
   const q=indexedDB.open('kurikaeshi',1);
   q.onupgradeneeded=()=>q.result.createObjectStore('s',{keyPath:'id',autoIncrement:true});
-  q.onsuccess=()=>{db=q.result;const g=store('readonly').getAll();g.onsuccess=()=>{songs=g.result.map(toSong).concat(songs);if(idx<0&&songs.length)load(0);else render()}};
+  q.onsuccess=()=>{db=q.result;const g=store('readonly').getAll();g.onsuccess=()=>{songs=sortSaved(g.result.map(toSong)).concat(songs);if(idx<0&&songs.length)load(0);else render()}};
 }catch(e){}
 </script>
 </body>
